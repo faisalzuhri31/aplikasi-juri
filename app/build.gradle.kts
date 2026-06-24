@@ -39,6 +39,7 @@ android {
 
 dependencies {
     implementation(project(":features:splash"))
+    implementation(project(":features:onboarding"))
 
     // Dagger Hilt
     implementation(libs.hilt.android)
