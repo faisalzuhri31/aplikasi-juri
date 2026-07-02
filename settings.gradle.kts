@@ -22,8 +22,14 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Aplikasi Juri"
+rootProject.name = "AplikasiJuri"
 include(":app")
 include(":features:login")
 include(":uikit")
 include(":features:splash")
+include(":data")
+include(":domain")
+include(":navigation")
+include(":features:admin")
+include(":features:coordinator")
+include(":features:judge")

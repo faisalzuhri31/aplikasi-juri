@@ -1,0 +1,29 @@
+package com.sarah.domain.repository
+
+import com.sarah.domain.model.User
+import com.sarah.domain.result.AppResult
+import kotlinx.coroutines.flow.Flow
+
+interface UserRepository {
+    fun observeJudges(): Flow<List<User>>
+
+    suspend fun getJudges(): List<User>
+
+    suspend fun createJudge(
+        username: String,
+        password: String,
+        displayName: String,
+        judgeNumber: Int,
+        expertise: String,
+    ): AppResult<User>
+
+    suspend fun updateJudge(
+        uid: String,
+        displayName: String,
+        judgeNumber: Int,
+        expertise: String,
+        isActive: Boolean,
+    ): AppResult<String>
+
+    suspend fun updateJudgePassword(newPassword: String): AppResult<String>
+}

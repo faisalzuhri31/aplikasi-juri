@@ -1,0 +1,49 @@
+package com.sarah.features.admin.participant.list
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.sarah.features.admin.participant.form.ParticipantFormNavigation
+import com.sarah.uikit.ui.screen.Screen
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object ParticipantListNavigation : Screen
+
+internal fun NavGraphBuilder.participantListScreen(
+    navController: NavController
+) {
+    composable<ParticipantListNavigation> {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        val viewModel: ParticipantListViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+
+        ParticipantListScreen(
+            state = state,
+            event = viewModel::onEvent
+        )
+
+        LaunchedEffect(viewModel.effect, lifecycleOwner) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.effect.collect { effect ->
+                    when (effect) {
+                        is ParticipantListEffect.NavigateToCreate -> {
+                            navController.navigate(
+                                route = ParticipantFormNavigation(
+                                    competitionId = state.competitionId.orEmpty()
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

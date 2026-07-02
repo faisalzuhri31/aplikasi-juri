@@ -1,0 +1,42 @@
+package com.sarah.data.repository
+
+import com.sarah.data.source.FirebaseUserDataSource
+import com.sarah.domain.model.User
+import com.sarah.domain.repository.UserRepository
+import com.sarah.domain.result.AppResult
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class UserRepositoryImpl @Inject constructor(
+    private val dataSource: FirebaseUserDataSource,
+) : UserRepository {
+
+    override fun observeJudges(): Flow<List<User>> =
+        dataSource.observeJudges()
+
+    override suspend fun getJudges(): List<User> =
+        dataSource.getJudges()
+
+    override suspend fun createJudge(
+        username: String,
+        password: String,
+        displayName: String,
+        judgeNumber: Int,
+        expertise: String,
+    ): AppResult<User> =
+        dataSource.createJudge(username, password, displayName, judgeNumber, expertise)
+
+    override suspend fun updateJudge(
+        uid: String,
+        displayName: String,
+        judgeNumber: Int,
+        expertise: String,
+        isActive: Boolean,
+    ): AppResult<String> = dataSource.updateJudge(uid, displayName, judgeNumber, expertise, isActive)
+
+    override suspend fun updateJudgePassword(
+        newPassword: String
+    ): AppResult<String> = dataSource.updateJudgePassword(newPassword)
+}

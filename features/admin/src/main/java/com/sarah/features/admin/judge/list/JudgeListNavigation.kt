@@ -1,0 +1,45 @@
+package com.sarah.features.admin.judge.list
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.sarah.features.admin.judge.form.JudgeFormNavigation
+import com.sarah.uikit.ui.screen.Screen
+import kotlinx.serialization.Serializable
+
+@Serializable
+object JudgeListNavigation : Screen
+
+internal fun NavGraphBuilder.judgeListScreen(
+    navController: NavController,
+) {
+    composable<JudgeListNavigation> {
+        val localLifecycleOwner = LocalLifecycleOwner.current
+        val viewModel: JudgeListViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+
+        JudgeListScreen(
+            state = state,
+            onAddClick = viewModel::onAddClick,
+            onJudgeClick = viewModel::onJudgeClick,
+        )
+
+        LaunchedEffect(viewModel.effect, localLifecycleOwner) {
+            localLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.effect.collect { effect ->
+                    when (effect) {
+                        is JudgeListEffect.NavigateToCreate -> navController.navigate(JudgeFormNavigation())
+                        is JudgeListEffect.NavigateToEdit -> navController.navigate(JudgeFormNavigation(uid = effect.uid))
+                    }
+                }
+            }
+        }
+    }
+}
