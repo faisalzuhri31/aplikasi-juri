@@ -1,5 +1,6 @@
 package com.sarah.features.admin
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -12,9 +13,15 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -34,13 +41,44 @@ import com.sarah.features.admin.participant.list.participantListScreen
 import com.sarah.features.admin.profile.ProfileNavigation
 import com.sarah.features.admin.profile.profileScreen
 import com.sarah.features.admin.statistics.statisticsScreen
+import com.sarah.uikit.ui.component.JuriConfirmationDialog
 import com.sarah.uikit.ui.screen.Screen
 
 @Composable
-internal fun AdminHost(modifier: Modifier = Modifier) {
+internal fun AdminHost(
+    modifier: Modifier = Modifier,
+    viewModel: AdminViewModel = hiltViewModel()
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val context = LocalContext.current
+
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                AdminEffect.NavigateToLogin -> {
+                    (context as? AdminActivity)?.navigateToLogin()
+                }
+            }
+        }
+    }
+
+    if (showLogoutDialog) {
+        JuriConfirmationDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            onConfirm = {
+                showLogoutDialog = false
+                viewModel.logout()
+            }
+        )
+    }
+
+    BackHandler {
+        showLogoutDialog = true
+    }
 
     val items = listOf(
         AdminBottomNavItem(

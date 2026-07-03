@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":features:login"))
     implementation(project(":features:admin"))
     implementation(project(":features:judge"))
+    implementation(project(":features:onboarding"))
     implementation(project(":features:coordinator"))
     implementation(project(":uikit"))
 
