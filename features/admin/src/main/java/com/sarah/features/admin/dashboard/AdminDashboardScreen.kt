@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
@@ -18,9 +17,8 @@ import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,30 +36,22 @@ fun AdminDashboardScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+            .fillMaxSize(),
     ) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(
-                        text = "Dashboard Admin",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    state.competition?.let { competition ->
-                        Text(
-                            text = competition.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        )
+        state.competition?.let { competition ->
+            Surface(
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+            ) {
+                Text(
+                    text = competition.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
 
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
@@ -128,7 +118,7 @@ fun AdminDashboardScreen(
                     icon = Icons.Rounded.Person,
                     iconBgColor = Color(0xFFE3F2FD),
                     iconColor = Color(0xFF1565C0),
-                    onClick = { event(AdminDashboardEvent.OnJudgeListClick) }
+                    onClick = { event(AdminDashboardEvent.OnJudgeListClick) },
                 )
             }
 

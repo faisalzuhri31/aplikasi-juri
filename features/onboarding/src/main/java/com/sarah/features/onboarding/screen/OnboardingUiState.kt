@@ -8,7 +8,7 @@ data class OnboardingUiState(
         OnboardingPage(
             title = "Selamat Datang",
             description = "Aplikasi Penilaian Juri untuk mempermudah proses penilaian kompetisi.",
-            imageRes = R.drawable.illustration_welcome // Placeholder for image
+            imageRes = R.drawable.illustration_welcome
         ),
         OnboardingPage(
             title = "Penilaian Real-time",

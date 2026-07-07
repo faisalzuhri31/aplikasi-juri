@@ -11,7 +11,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AdminViewModel @Inject constructor(
-    private val signOut: SignOutUseCase
+    private val signOut: SignOutUseCase,
 ) : ViewModel() {
 
     private val _effect = MutableSharedFlow<AdminEffect>()

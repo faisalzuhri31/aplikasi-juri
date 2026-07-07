@@ -3,11 +3,25 @@ package com.sarah.features.onboarding.screen
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -19,6 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -26,21 +43,26 @@ fun OnboardingScreen(
     state: OnboardingUiState,
     event: (OnboardingEvent) -> Unit,
     onFinished: () -> Unit,
-    viewModel: OnboardingViewModel = hiltViewModel()
+    viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
-    val pagerState = rememberPagerState(pageCount = { state.pages.size })
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val pagerState = rememberPagerState { state.pages.size }
 
-    LaunchedEffect(viewModel.effect) {
-        viewModel.effect.collect { effect ->
-            when (effect) {
-                OnboardingEffect.NavigateToLogin -> onFinished()
+    LaunchedEffect(viewModel.effect, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
+            viewModel.effect.collect { effect ->
+                when (effect) {
+                    OnboardingEffect.NavigateToLogin -> onFinished()
+                }
             }
         }
     }
 
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { page ->
-            event(OnboardingEvent.OnPageChange(page))
+        lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
+            snapshotFlow { pagerState.currentPage }.collect { page ->
+                event(OnboardingEvent.OnPageChange(page))
+            }
         }
     }
 
@@ -53,11 +75,11 @@ fun OnboardingScreen(
     Scaffold(
         bottomBar = {
             OnboardingBottomBar(
-                isLastPage = state.currentPage == state.pages.size - 1,
+                isLastPage = (state.currentPage == state.pages.size - 1),
                 onNextClick = { event(OnboardingEvent.OnNextClick) },
-                onSkipClick = { event(OnboardingEvent.OnSkipClick) }
+                onSkipClick = { event(OnboardingEvent.OnSkipClick) },
             )
-        }
+        },
     ) { paddingValues ->
         Column(
             modifier = Modifier

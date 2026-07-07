@@ -52,7 +52,6 @@ class AdminDashboardViewModel @Inject constructor(
         observeActiveCompetition()
             .filterNotNull()
             .flatMapLatest { competition -> observeParticipants(competition.id) }
-            .distinctUntilChanged()
             .onEach { participants ->
                 _state.update {
                     it.copy(
