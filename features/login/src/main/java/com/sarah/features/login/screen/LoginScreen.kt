@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sarah.features.login.LoginEvent
@@ -49,8 +48,8 @@ import com.sarah.features.login.LoginUiState
 import com.sarah.features.login.R
 import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 import com.sarah.uikit.ui.component.JuriTextField
-import com.sarah.uikit.ui.theme.JuriAppTheme
 
 @Composable
 internal fun LoginScreen(
@@ -58,6 +57,7 @@ internal fun LoginScreen(
     event: (LoginEvent) -> Unit,
     onUsernameIme: () -> Unit = {},
     onPasswordIme: () -> Unit = {},
+    snackbarHostState: JuriSnackbarHostState,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -208,22 +208,11 @@ internal fun LoginScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun LoginScreenPreview() {
-    JuriAppTheme {
-        LoginScreen(
-            state = LoginUiState(),
-            event = {},
         )
     }
 }

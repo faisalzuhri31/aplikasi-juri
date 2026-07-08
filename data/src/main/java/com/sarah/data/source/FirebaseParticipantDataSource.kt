@@ -30,7 +30,6 @@ class FirebaseParticipantDataSource @Inject constructor(
             .collection(COLLECTION_COMPETITIONS)
             .document(competitionId)
             .collection(COLLECTION_PARTICIPANTS)
-            .orderBy("order")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())
@@ -38,6 +37,7 @@ class FirebaseParticipantDataSource @Inject constructor(
                 }
                 val participants = snapshot?.documents
                     ?.mapNotNull { it.toObject(ParticipantDto::class.java)?.toDomain() }
+                    ?.sortedBy { it.order }
                     ?: emptyList()
                 trySend(participants)
             }
@@ -53,7 +53,6 @@ class FirebaseParticipantDataSource @Inject constructor(
             .document(competitionId)
             .collection(COLLECTION_PARTICIPANTS)
             .whereEqualTo("group", group)
-            .orderBy("order")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())
@@ -61,6 +60,7 @@ class FirebaseParticipantDataSource @Inject constructor(
                 }
                 val participants = snapshot?.documents
                     ?.mapNotNull { it.toObject(ParticipantDto::class.java)?.toDomain() }
+                    ?.sortedBy { it.order }
                     ?: emptyList()
                 trySend(participants)
             }
@@ -200,7 +200,6 @@ class FirebaseParticipantDataSource @Inject constructor(
             .collection(COLLECTION_COMPETITIONS)
             .document(competitionId)
             .collection(COLLECTION_PARTICIPANTS)
-            .orderBy("finalScore")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())
@@ -208,6 +207,7 @@ class FirebaseParticipantDataSource @Inject constructor(
                 }
                 val results = snapshot?.documents
                     ?.mapNotNull { it.toObject(ParticipantDto::class.java)?.toDomain() }
+                    ?.sortedByDescending { it.finalScore }
                     ?.mapIndexed { index, participant ->
                         ParticipantResult(
                             participant = participant,

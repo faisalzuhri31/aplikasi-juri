@@ -11,6 +11,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.features.admin.judge.form.JudgeFormNavigation
+import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
@@ -24,17 +25,22 @@ internal fun NavGraphBuilder.judgeListScreen(
         val localLifecycleOwner = LocalLifecycleOwner.current
         val viewModel: JudgeListViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val snackbarHostState = rememberJuriSnackbarHostState()
 
         JudgeListScreen(
             state = state,
             onAddClick = viewModel::onAddClick,
             onJudgeClick = viewModel::onJudgeClick,
+            snackbarHostState = snackbarHostState,
         )
 
         LaunchedEffect(viewModel.effect, localLifecycleOwner) {
             localLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.effect.collect { effect ->
                     when (effect) {
+                        is JudgeListEffect.ShowSnackbar -> {
+                            snackbarHostState.showSnackbar(data = effect.snackbar)
+                        }
                         is JudgeListEffect.NavigateToCreate -> navController.navigate(JudgeFormNavigation())
                         is JudgeListEffect.NavigateToEdit -> navController.navigate(JudgeFormNavigation(uid = effect.uid))
                     }

@@ -59,7 +59,7 @@ class FirebaseSessionDataSource @Inject constructor(
                 val currentReady = dto.readyJudges.toMutableList()
                 if (judgeUid !in currentReady) currentReady.add(judgeUid)
 
-                val updates = mutableMapOf<String, Any>(
+                val updates = mutableMapOf(
                     "readyJudges" to currentReady,
                     "activeGroup" to group,
                 )

@@ -17,6 +17,8 @@ import com.sarah.features.login.screen.LoginScreen
 import com.sarah.navigation.AdminNavigation
 import com.sarah.navigation.CoordinatorNavigation
 import com.sarah.navigation.JudgeNavigation
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
+import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.theme.JuriAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.SharedFlow
@@ -40,6 +42,7 @@ class LoginActivity : ComponentActivity() {
             val viewModel: LoginViewModel = viewModel()
             val focusManager = LocalFocusManager.current
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val snackbarHostState = rememberJuriSnackbarHostState()
 
             JuriAppTheme {
                 LoginScreen(
@@ -51,22 +54,29 @@ class LoginActivity : ComponentActivity() {
                     onPasswordIme = {
                         viewModel.onEvent(LoginEvent.OnLogin)
                         focusManager.clearFocus()
-                    }
+                    },
+                    snackbarHostState = snackbarHostState,
                 )
             }
 
-            CollectEffect(viewModel.effect)
+            CollectEffect(viewModel.effect, snackbarHostState)
         }
     }
 
     @Composable
-    private fun CollectEffect(effect: SharedFlow<LoginEffect>) {
+    private fun CollectEffect(
+        effect: SharedFlow<LoginEffect>,
+        snackbarHostState: JuriSnackbarHostState
+    ) {
         val lifecycleOwner = LocalLifecycleOwner.current
 
         LaunchedEffect(effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 effect.collect { event ->
                     when (event) {
+                        is LoginEffect.ShowSnackbar -> {
+                            snackbarHostState.showSnackbar(data = event.snackbar)
+                        }
                         LoginEffect.NavigateToDashboardAdmin -> {
                             val intent = adminNavigation.navigateToJudgeActivity(context = this@LoginActivity)
                             startActivity(intent)

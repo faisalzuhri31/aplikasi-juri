@@ -56,17 +56,19 @@ class GroupSelectionViewModel @Inject constructor(
         }
 
         observeActiveCompetition()
-            .filterNotNull()
             .onEach { competition ->
-                _state.update { it.copy(activeCompetitionId = competition.id,) }
+                val compId = competition?.id
+                _state.update { it.copy(activeCompetitionId = compId) }
             }
+            .filterNotNull()
             .flatMapLatest { competition ->
                 observeParticipants(competition.id)
             }
             .distinctUntilChanged()
             .onEach { participants ->
                 val groups = participants
-                    .map { it.group }
+                    .map { it.group.trim() }
+                    .filter { it.isNotEmpty() }
                     .distinct()
                     .sorted()
                 _state.update { it.copy(groups = groups) }
@@ -81,7 +83,9 @@ class GroupSelectionViewModel @Inject constructor(
             .distinctUntilChanged()
             .onEach { session ->
                 _state.update { it.copy(session = session) }
-                if (session.phase == SessionPhase.PARTICIPANT_SELECTION) {
+                if (session.phase == SessionPhase.PARTICIPANT_SELECTION || 
+                    session.phase == SessionPhase.SCORING
+                ) {
                     _effect.emit(GroupSelectionEffect.NavigateToParticipantSelection)
                 }
             }
@@ -110,11 +114,17 @@ class GroupSelectionViewModel @Inject constructor(
 
                 is AppResult.Error.Remote -> {
                     _state.update {
-                        it.copy(
-                            loadingGroup = null,
-                            snackbar = SnackbarData(result.message, SnackbarType.ERROR),
-                        )
+                        it.copy(loadingGroup = null)
                     }
+
+                    _effect.emit(
+                        GroupSelectionEffect.ShowSnackbar(
+                            SnackbarData(
+                                message = result.message,
+                                type = SnackbarType.ERROR
+                            )
+                        )
+                    )
                 }
 
                 else -> _state.update { it.copy(loadingGroup = null) }

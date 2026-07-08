@@ -24,12 +24,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.features.judge.participantselection.section.ParticipantSelectionCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParticipantSelectionScreen(
     state: ParticipantSelectionUiState,
     event: (ParticipantSelectionEvent) -> Unit,
+    hostState: JuriSnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -113,7 +115,7 @@ fun ParticipantSelectionScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = hostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()

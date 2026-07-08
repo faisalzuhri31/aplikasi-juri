@@ -10,7 +10,6 @@ data class ParticipantSelectionUiState(
     val activeCompetitionId: String? = null,
     val currentUserUid: String = "",
     val isLoading: Boolean = false,
-    val snackbar: SnackbarData? = null,
 ) {
     val claimedParticipantIds: Set<String>
         get() = session?.assignedJudges

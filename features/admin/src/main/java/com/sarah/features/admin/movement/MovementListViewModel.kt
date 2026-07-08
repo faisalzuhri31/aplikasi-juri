@@ -55,14 +55,16 @@ class MovementListViewModel @Inject constructor(
             }
             .catch { e ->
                 _state.update {
-                    it.copy(
-                        isLoading = false,
-                        snackbar = SnackbarData(
+                    it.copy(isLoading = false)
+                }
+                _effect.emit(
+                    MovementListEffect.ShowSnackbar(
+                        SnackbarData(
                             message = e.localizedMessage ?: "Gagal memuat gerakan",
                             type = SnackbarType.ERROR,
                         )
                     )
-                }
+                )
             }
             .launchIn(viewModelScope)
     }
@@ -103,14 +105,17 @@ class MovementListViewModel @Inject constructor(
                     }
 
                     _state.update {
-                        it.copy(
-                            isAdding = false,
-                            snackbar = SnackbarData(
+                        it.copy(isAdding = false)
+                    }
+
+                    _effect.emit(
+                        MovementListEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = message,
                                 type = SnackbarType.ERROR,
                             )
                         )
-                    }
+                    )
                 }
             }
         }

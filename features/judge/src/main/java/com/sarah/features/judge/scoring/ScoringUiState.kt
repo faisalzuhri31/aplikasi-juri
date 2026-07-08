@@ -13,7 +13,6 @@ data class ScoringUiState(
     val scoreInputs: Map<String, Int> = emptyMap(),
     val isLoading: Boolean = false,
     val isSubmitted: Boolean = false,
-    val snackbar: SnackbarData? = null,
     val timerSeconds: Int = 30,
 ) {
     val currentMovement: Movement?

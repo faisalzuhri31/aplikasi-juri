@@ -38,12 +38,14 @@ import com.sarah.features.judge.scoring.section.TimerBadge
 import com.sarah.features.judge.scoring.section.TotalErrorCard
 import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScoringScreen(
     state: ScoringUiState,
     event: (ScoringEvent) -> Unit,
+    snackbarHostState: JuriSnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier
@@ -174,7 +176,7 @@ fun ScoringScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()

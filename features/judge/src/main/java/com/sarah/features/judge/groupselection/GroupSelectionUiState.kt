@@ -9,7 +9,6 @@ data class GroupSelectionUiState(
     val activeCompetitionId: String? = null,
     val currentUserUid: String = "",
     val loadingGroup: String? = null,
-    val snackbar: SnackbarData? = null,
 ) {
 
     fun isReady(group: String): Boolean {

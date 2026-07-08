@@ -18,13 +18,15 @@ import androidx.compose.ui.unit.dp
 import com.sarah.features.judge.groupselection.section.GroupCard
 import com.sarah.features.judge.groupselection.section.ReadyProgressBar
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupSelectionScreen(
     state: GroupSelectionUiState,
     event: (GroupSelectionEvent) -> Unit,
-) {
+    snackbarHostState: JuriSnackbarHostState,
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -66,7 +68,7 @@ fun GroupSelectionScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(alignment = Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),

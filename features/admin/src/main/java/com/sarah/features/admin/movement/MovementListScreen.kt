@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,12 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.features.admin.movement.section.MovementCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovementListScreen(
     state: MovementListUiState,
     event: (MovementListEvent) -> Unit,
+    snackbarHostState: JuriSnackbarHostState
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier
@@ -103,7 +104,7 @@ fun MovementListScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()

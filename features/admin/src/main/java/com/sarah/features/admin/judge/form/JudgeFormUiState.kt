@@ -1,7 +1,6 @@
 package com.sarah.features.admin.judge.form
 
 import com.sarah.features.admin.judge.enum.JudgeFormMode
-import com.sarah.uikit.ui.component.SnackbarData
 
 data class JudgeFormUiState(
     val mode: JudgeFormMode = JudgeFormMode.CREATE,
@@ -19,5 +18,4 @@ data class JudgeFormUiState(
     val usernameError: String? = null,
     val emailError: String? = null,
     val passwordError: String? = null,
-    val snackbar: SnackbarData? = null,
 )

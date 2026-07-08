@@ -12,6 +12,8 @@ import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +38,12 @@ class AttendanceViewModel @Inject constructor(
     private val _state = MutableStateFlow(AttendanceUiState())
     val state: StateFlow<AttendanceUiState> = _state.asStateFlow()
 
+    val effect = MutableSharedFlow<AttendanceEffect>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
     private val processingIds = mutableSetOf<String>()
 
     init {
@@ -50,14 +58,17 @@ class AttendanceViewModel @Inject constructor(
             }
             .catch { e ->
                 _state.update {
-                    it.copy(
-                        isLoading = false,
-                        snackbar = SnackbarData(
+                    it.copy(isLoading = false)
+                }
+
+                effect.emit(
+                    AttendanceEffect.ShowSnackbar(
+                        SnackbarData(
                             message = e.localizedMessage ?: "Gagal memuat data peserta",
                             type = SnackbarType.ERROR,
                         )
                     )
-                }
+                )
             }
             .launchIn(viewModelScope)
     }
@@ -101,14 +112,14 @@ class AttendanceViewModel @Inject constructor(
 
             when(result) {
                 is AppResult.Success -> {
-                    _state.update {
-                        it.copy(
-                            snackbar = SnackbarData(
+                    effect.emit(
+                        AttendanceEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = result.data,
                                 type = SnackbarType.SUCCESS,
                             )
                         )
-                    }
+                    )
                 }
                 is AppResult.Error -> {
                     _state.update { it.copy(participants = previousState) }
@@ -118,14 +129,14 @@ class AttendanceViewModel @Inject constructor(
                         is AppResult.Error.Remote -> result.message
                     }
 
-                    _state.update {
-                        it.copy(
-                            snackbar = SnackbarData(
+                    effect.emit(
+                        AttendanceEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = errorMessage,
                                 type = SnackbarType.ERROR,
                             )
                         )
-                    }
+                    )
                 }
             }
 

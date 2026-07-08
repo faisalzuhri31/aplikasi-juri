@@ -95,14 +95,16 @@ class ParticipantFormViewModel @Inject constructor(
                     }
 
                     _state.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbar = SnackbarData(
+                        it.copy(isLoading = false)
+                    }
+                    _effect.emit(
+                        ParticipantFormEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = message,
                                 type = SnackbarType.ERROR,
                             )
                         )
-                    }
+                    )
                 }
             }
         }

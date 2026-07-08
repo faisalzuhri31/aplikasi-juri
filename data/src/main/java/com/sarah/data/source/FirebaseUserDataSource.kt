@@ -27,7 +27,6 @@ class FirebaseUserDataSource @Inject constructor(
     fun observeJudges(): Flow<List<User>> = callbackFlow {
         val listener = firestore.collection(COLLECTION_USERS)
             .whereEqualTo("role", "judge")
-            .orderBy("judgeNumber")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())
@@ -35,6 +34,7 @@ class FirebaseUserDataSource @Inject constructor(
                 }
                 val judges = snapshot?.documents
                     ?.mapNotNull { it.toObject(UserDto::class.java)?.toDomain() }
+                    ?.sortedBy { it.judgeNumber }
                     ?: emptyList()
                 trySend(judges)
             }
@@ -45,11 +45,11 @@ class FirebaseUserDataSource @Inject constructor(
         return try {
             firestore.collection(COLLECTION_USERS)
                 .whereEqualTo("role", "judge")
-                .orderBy("judgeNumber")
                 .get()
                 .await()
                 .documents
                 .mapNotNull { it.toObject(UserDto::class.java)?.toDomain() }
+                .sortedBy { it.judgeNumber }
         } catch (_: Exception) {
             emptyList()
         }
@@ -57,15 +57,14 @@ class FirebaseUserDataSource @Inject constructor(
 
     suspend fun createJudge(
         username: String,
+        email: String,
         password: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
     ): AppResult<User> {
         return try {
-            val email = "$username@internal.juriapp.com"
-
-            val result = auth.createUserWithEmailAndPassword(email, password).await()
+            val result = secondaryAuth.createUserWithEmailAndPassword(email, password).await()
             val uid = result.user?.uid
                 ?: return AppResult.Error.Remote(message = "Gagal membuat akun")
 
@@ -100,6 +99,8 @@ class FirebaseUserDataSource @Inject constructor(
 
     suspend fun updateJudge(
         uid: String,
+        username: String,
+        email: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
@@ -110,6 +111,8 @@ class FirebaseUserDataSource @Inject constructor(
                 .document(uid)
                 .update(
                     mapOf(
+                        "username" to username,
+                        "email" to email,
                         "displayName" to displayName,
                         "judgeNumber" to judgeNumber,
                         "expertise" to expertise,
@@ -117,6 +120,12 @@ class FirebaseUserDataSource @Inject constructor(
                     )
                 )
                 .await()
+
+            firestore.collection(COLLECTION_USERNAMES)
+                .document(username)
+                .set(mapOf("email" to email))
+                .await()
+
             AppResult.Success("Berhasil update data juri")
         } catch (e: Exception) {
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal update data juri")

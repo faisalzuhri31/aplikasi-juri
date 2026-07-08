@@ -75,14 +75,17 @@ class LoginViewModel @Inject constructor(
             when (val result = signInUseCase(state.username, state.password)) {
                 is AppResult.Success -> {
                     _state.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbar = SnackbarData(
+                        it.copy(isLoading = false)
+                    }
+
+                    _effect.emit(
+                        LoginEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = "Login berhasil",
                                 type = SnackbarType.SUCCESS,
                             )
                         )
-                    }
+                    )
 
                     val destination = when (result.data.role) {
                         UserRole.ADMIN -> LoginEffect.NavigateToDashboardAdmin
@@ -105,14 +108,16 @@ class LoginViewModel @Inject constructor(
 
                 is AppResult.Error.Remote -> {
                     _state.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbar  = SnackbarData(
+                        it.copy(isLoading = false)
+                    }
+                    _effect.emit(
+                        LoginEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = result.message,
-                                type = SnackbarType.ERROR,
+                                type = SnackbarType.ERROR
                             )
                         )
-                    }
+                    )
                 }
             }
         }

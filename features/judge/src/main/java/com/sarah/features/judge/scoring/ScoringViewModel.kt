@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -74,8 +75,8 @@ class ScoringViewModel @Inject constructor(
         }
 
         observeActiveCompetition()
+            .onEach { competition -> activeCompetitionId = competition?.id }
             .filterNotNull()
-            .onEach { competition -> activeCompetitionId = competition.id }
             .flatMapLatest { competition -> observeMovements(competition.id) }
             .distinctUntilChanged()
             .onEach { movements -> _state.update { it.copy(movements = movements) } }
@@ -125,7 +126,7 @@ class ScoringViewModel @Inject constructor(
             var remaining = durationSeconds
             while (remaining >= 0) {
                 _state.update { it.copy(timerSeconds = remaining) }
-                delay(1000L)
+                delay(1000L.milliseconds)
                 remaining--
             }
             if (!_state.value.isCurrentUserReady) {
@@ -210,21 +211,32 @@ class ScoringViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             isSubmitted = true,
-                            snackbar = SnackbarData(
+                        )
+                    }
+
+                    effect.emit(
+                        ScoringEffect.ShowSnackbar(
+                            SnackbarData(
                                 "Nilai berhasil disimpan",
                                 SnackbarType.SUCCESS,
                             ),
                         )
-                    }
+                    )
                 }
 
                 is AppResult.Error.Remote -> {
                     _state.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbar = SnackbarData(result.message, SnackbarType.ERROR),
-                        )
+                        it.copy(isLoading = false)
                     }
+
+                    effect.emit(
+                        ScoringEffect.ShowSnackbar(
+                            SnackbarData(
+                                message = result.message,
+                                type = SnackbarType.ERROR
+                            )
+                        )
+                    )
                 }
 
                 else -> _state.update { it.copy(isLoading = false) }

@@ -41,14 +41,17 @@ class JudgeListViewModel @Inject constructor(
             }
             .catch { e ->
                 _state.update {
-                    it.copy(
-                        isLoading = false,
-                        snackbar = SnackbarData(
+                    it.copy(isLoading = false)
+                }
+
+                _effect.emit(
+                    JudgeListEffect.ShowSnackbar(
+                        SnackbarData(
                             message = e.localizedMessage ?: "Gagal memuat data juri",
                             type = SnackbarType.ERROR,
                         )
                     )
-                }
+                )
             }
             .launchIn(viewModelScope)
     }

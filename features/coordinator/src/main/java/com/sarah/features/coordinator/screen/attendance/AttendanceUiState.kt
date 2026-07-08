@@ -8,7 +8,6 @@ data class AttendanceUiState(
     val selectedGroup: String? = null,
     val competitionId: String? = null,
     val isLoading: Boolean = false,
-    val snackbar: SnackbarData? = null,
 ) {
     val groups: List<String>
         get() = participants.map { it.group }.distinct().sorted()

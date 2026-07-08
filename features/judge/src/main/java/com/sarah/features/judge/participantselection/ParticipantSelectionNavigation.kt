@@ -11,6 +11,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.features.judge.scoring.ScoringNavigation
+import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
@@ -22,18 +23,24 @@ internal fun NavGraphBuilder.participantSelectionScreen(navController: NavContro
         val lifecycleOwner = LocalLifecycleOwner.current
         val viewModel: ParticipantSelectionViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val snackbarHostState = rememberJuriSnackbarHostState()
 
         ParticipantSelectionScreen(
             state = state,
             event = viewModel::onEvent,
+            hostState = snackbarHostState
         )
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
                 viewModel.effect.collect { effect ->
                     when (effect) {
+                        is ParticipantSelectionEffect.ShowSnackbar -> {
+                            snackbarHostState.showSnackbar(data = effect.snackbar)
+                        }
                         is ParticipantSelectionEffect.NavigateToScoring ->
                             navController.navigate(ScoringNavigation(effect.participantId))
+
                     }
                 }
             }

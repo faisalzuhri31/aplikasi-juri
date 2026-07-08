@@ -24,17 +24,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.features.admin.participant.list.section.EmptyParticipantState
 import com.sarah.features.admin.participant.list.section.ParticipantCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParticipantListScreen(
     state: ParticipantListUiState,
     event: (ParticipantListEvent) -> Unit,
+    snackbarHostState: JuriSnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -99,7 +100,7 @@ fun ParticipantListScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),

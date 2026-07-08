@@ -9,5 +9,4 @@ data class LoginUiState(
     val isPasswordVisible: Boolean = false,
     val usernameError: String? = null,
     val passwordError: String? = null,
-    val snackbar: SnackbarData? = null,
 )

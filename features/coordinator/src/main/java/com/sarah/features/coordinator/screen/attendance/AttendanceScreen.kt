@@ -26,12 +26,14 @@ import com.sarah.features.coordinator.screen.attendance.section.AttendanceEvent
 import com.sarah.features.coordinator.screen.attendance.section.AttendanceSummaryBar
 import com.sarah.features.coordinator.screen.attendance.section.EmptyAttendance
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttendanceScreen(
     state: AttendanceUiState,
     event: (AttendanceEvent) -> Unit,
+    snackbarHostState: JuriSnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -110,7 +112,7 @@ fun AttendanceScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(alignment = Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),

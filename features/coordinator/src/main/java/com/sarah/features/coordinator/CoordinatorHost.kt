@@ -147,7 +147,7 @@ internal fun CoordinatorHost(
             navController = navController,
             startDestination = AttendanceNavigation,
         ) {
-            attendanceScreen(navController = navController)
+            attendanceScreen()
             coordinatorProfileScreen()
         }
     }

@@ -24,7 +24,6 @@ class FirebaseCompetitionDataSource @Inject constructor(
     fun observeActiveCompetition(): Flow<Competition?> = callbackFlow {
         val listener = firestore.collection(COLLECTION_COMPETITIONS)
             .whereEqualTo("isActive", true)
-            .limit(1)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(null)
@@ -44,7 +43,6 @@ class FirebaseCompetitionDataSource @Inject constructor(
             .collection(COLLECTION_COMPETITIONS)
             .document(competitionId)
             .collection(COLLECTION_MOVEMENTS)
-            .orderBy("order")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())
@@ -52,6 +50,7 @@ class FirebaseCompetitionDataSource @Inject constructor(
                 }
                 val movements = snapshot?.documents
                     ?.mapNotNull { it.toObject(MovementDto::class.java)?.toDomain() }
+                    ?.sortedBy { it.order }
                     ?: emptyList()
                 trySend(movements)
             }

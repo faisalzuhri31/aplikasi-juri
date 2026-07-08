@@ -1,5 +1,6 @@
 package com.sarah.features.admin.judge.list
 
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.sarah.features.admin.judge.list.section.EmptyJudge
 import com.sarah.features.admin.judge.list.section.JudgeCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,6 +33,7 @@ fun JudgeListScreen(
     state: JudgeListUiState,
     onAddClick: () -> Unit,
     onJudgeClick: (String) -> Unit,
+    snackbarHostState: JuriSnackbarHostState,
 ) {
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -68,7 +71,7 @@ fun JudgeListScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),

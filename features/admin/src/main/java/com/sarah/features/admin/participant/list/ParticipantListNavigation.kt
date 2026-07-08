@@ -11,6 +11,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.features.admin.participant.form.ParticipantFormNavigation
+import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
@@ -24,16 +25,21 @@ internal fun NavGraphBuilder.participantListScreen(
         val lifecycleOwner = LocalLifecycleOwner.current
         val viewModel: ParticipantListViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val snackbarHostState = rememberJuriSnackbarHostState()
 
         ParticipantListScreen(
             state = state,
-            event = viewModel::onEvent
+            event = viewModel::onEvent,
+            snackbarHostState = snackbarHostState,
         )
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.effect.collect { effect ->
                     when (effect) {
+                        is ParticipantListEffect.ShowSnackbar -> {
+                            snackbarHostState.showSnackbar(data = effect.snackbar)
+                        }
                         is ParticipantListEffect.NavigateToCreate -> {
                             navController.navigate(
                                 route = ParticipantFormNavigation(

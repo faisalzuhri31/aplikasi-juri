@@ -174,14 +174,17 @@ class JudgeFormViewModel @Inject constructor(
                     }
 
                     _state.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbar = SnackbarData(
+                        it.copy(isLoading = false)
+                    }
+
+                    _effect.emit(
+                        JudgeFormEffect.ShowSnackbar(
+                            SnackbarData(
                                 message = errorMessage,
                                 type = SnackbarType.ERROR,
                             )
                         )
-                    }
+                    )
                 }
             }
         }

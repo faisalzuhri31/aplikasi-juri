@@ -43,6 +43,7 @@ import com.sarah.features.admin.judge.enum.JudgeFormMode
 import com.sarah.features.admin.judge.form.section.SectionCard
 import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 import com.sarah.uikit.ui.component.JuriTextField
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -50,6 +51,7 @@ import com.sarah.uikit.ui.component.JuriTextField
 fun JudgeFormScreen(
     state: JudgeFormUiState,
     event: (JudgeFormEvent) -> Unit,
+    snackbarHostState: JuriSnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -248,7 +250,7 @@ fun JudgeFormScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()

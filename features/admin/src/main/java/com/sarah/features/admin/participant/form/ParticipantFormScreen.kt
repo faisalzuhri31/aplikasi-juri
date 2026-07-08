@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
+import com.sarah.uikit.ui.component.JuriSnackbarHostState
 import com.sarah.uikit.ui.component.JuriTextField
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,6 +43,7 @@ import com.sarah.uikit.ui.component.JuriTextField
 fun ParticipantFormScreen(
     state: ParticipantFormUiState,
     event: (ParticipantFormEvent) -> Unit,
+    snackbarHostState: JuriSnackbarHostState,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier
@@ -133,7 +135,7 @@ fun ParticipantFormScreen(
         }
 
         JuriSnackbarHost(
-            data = state.snackbar,
+            hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()

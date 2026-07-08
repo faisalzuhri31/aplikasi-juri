@@ -9,5 +9,4 @@ data class MovementListUiState(
     val competitionId: String? = null,
     val isLoading: Boolean = false,
     val isAdding: Boolean = false,
-    val snackbar: SnackbarData? = null,
 )

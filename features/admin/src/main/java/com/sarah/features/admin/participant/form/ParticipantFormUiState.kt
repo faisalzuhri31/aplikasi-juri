@@ -9,5 +9,4 @@ data class ParticipantFormUiState(
     val isLoading: Boolean = false,
     val nameError: String? = null,
     val groupError: String? = null,
-    val snackbar: SnackbarData? = null,
 )

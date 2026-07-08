@@ -8,12 +8,11 @@ data class ParticipantListUiState(
     val selectedGroup: String? = null,
     val competitionId: String? = null,
     val isLoading: Boolean = false,
-    val snackbar: SnackbarData? = null,
 ) {
     val groups: List<String>
-        get() = participants.map { it.group }.distinct().sorted()
+        get() = participants.map { it.group.trim() }.filter { it.isNotBlank() }.distinct().sorted()
 
     val filteredParticipants: List<Participant>
         get() = if (selectedGroup == null) participants
-        else participants.filter { it.group == selectedGroup }
+        else participants.filter { it.group.trim().equals(selectedGroup.trim(), ignoreCase = true) }
 }

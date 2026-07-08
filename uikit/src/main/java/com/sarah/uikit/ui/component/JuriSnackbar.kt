@@ -18,7 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +34,7 @@ import com.sarah.uikit.ui.theme.SuccessGreen
 import com.sarah.uikit.ui.theme.SuccessGreenIcon
 import com.sarah.uikit.ui.theme.SuccessGreenLight
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class SnackbarType { SUCCESS, ERROR }
 
@@ -42,29 +43,44 @@ data class SnackbarData(
     val type: SnackbarType,
 )
 
+@Stable
+class JuriSnackbarHostState {
+
+    var currentSnackbar by mutableStateOf<SnackbarData?>(null)
+        private set
+
+    suspend fun showSnackbar(data: SnackbarData) {
+
+        currentSnackbar = data
+
+        delay(3000.milliseconds)
+
+        currentSnackbar = null
+    }
+}
+
+@Composable
+fun rememberJuriSnackbarHostState(): JuriSnackbarHostState {
+
+    return remember {
+        JuriSnackbarHostState()
+    }
+}
+
 @Composable
 fun JuriSnackbarHost(
-    data: SnackbarData?,
+    hostState: JuriSnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    var visible by remember { mutableStateOf(false) }
-    var current by remember { mutableStateOf(data) }
-
-    LaunchedEffect(data) {
-        if (data == null) return@LaunchedEffect
-        current = data
-        visible = true
-        delay(3000L)
-        visible = false
-    }
-
     AnimatedVisibility(
-        visible = visible,
+        visible = hostState.currentSnackbar != null,
         enter = fadeIn() + slideInVertically { -it },
         exit = fadeOut() + slideOutVertically { -it },
         modifier = modifier,
     ) {
-        current?.let { JuriSnackbarContent(it) }
+        hostState.currentSnackbar?.let {
+            JuriSnackbarContent(it)
+        }
     }
 }
 

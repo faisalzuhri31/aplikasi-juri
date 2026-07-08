@@ -20,9 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -35,8 +34,8 @@ class ParticipantSelectionViewModel @Inject constructor(
     private val claimParticipant: ClaimParticipantUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
-    observeParticipants: ObserveParticipantsUseCase,
-    observeSession: ObserveSessionUseCase,
+    private val observeParticipants: ObserveParticipantsUseCase,
+    private val observeSession: ObserveSessionUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ParticipantSelectionUiState())
@@ -56,36 +55,35 @@ class ParticipantSelectionViewModel @Inject constructor(
         }
 
         observeActiveCompetition()
+            .onEach { competition ->
+                val compId = competition?.id
+                _state.update { it.copy(activeCompetitionId = compId) }
+            }
             .filterNotNull()
-            .onEach { competition -> _state.update { it.copy(activeCompetitionId = competition.id) } }
-            .flatMapLatest { competition ->
-                observeSession(competition.id).filterNotNull()
-            }
-            .onEach { session ->
-                _state.update { it.copy(session = session) }
-                if (session.phase == SessionPhase.SCORING) {
-                    val myParticipantId = session.assignedJudges[_state.value.currentUserUid]
-                    if (myParticipantId != null) {
-                        _effect.emit(
-                            ParticipantSelectionEffect.NavigateToScoring(myParticipantId)
-                        )
-                    }
-                }
-            }
-            .catch { }
-            .launchIn(viewModelScope)
+            .onEach { competition ->
+                val competitionId = competition.id
 
-        observeActiveCompetition()
-            .filterNotNull()
-            .flatMapLatest { competition ->
-                observeParticipants(competition.id)
-            }
-            .distinctUntilChanged()
-            .onEach { participants ->
-                val activeGroup = _state.value.session?.activeGroup ?: ""
-                val filtered = if (activeGroup.isBlank()) participants
-                else participants.filter { it.group == activeGroup }
-                _state.update { it.copy(participants = filtered) }
+                combine(
+                    observeParticipants(competitionId),
+                    observeSession(competitionId).filterNotNull()
+                ) { participants, session ->
+                    _state.update { it.copy(session = session) }
+
+                    if (session.phase == SessionPhase.SCORING) {
+                        val myParticipantId = session.assignedJudges[_state.value.currentUserUid]
+                        if (myParticipantId != null) {
+                            _effect.emit(ParticipantSelectionEffect.NavigateToScoring(myParticipantId))
+                        }
+                    }
+
+                    val activeGroup = session.activeGroup
+                    val filtered = if (activeGroup.isBlank()) {
+                        participants
+                    } else {
+                        participants.filter { it.group.trim().equals(activeGroup.trim(), ignoreCase = true) }
+                    }
+                    _state.update { it.copy(participants = filtered) }
+                }.launchIn(viewModelScope)
             }
             .catch { }
             .launchIn(viewModelScope)
@@ -115,11 +113,17 @@ class ParticipantSelectionViewModel @Inject constructor(
 
                 is AppResult.Error.Remote -> {
                     _state.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbar = SnackbarData(result.message, SnackbarType.ERROR),
-                        )
+                        it.copy(isLoading = false)
                     }
+
+                    _effect.emit(
+                        ParticipantSelectionEffect.ShowSnackbar(
+                            SnackbarData(
+                                message = result.message,
+                                type = SnackbarType.ERROR
+                            )
+                        )
+                    )
                 }
 
                 else -> _state.update { it.copy(isLoading = false) }

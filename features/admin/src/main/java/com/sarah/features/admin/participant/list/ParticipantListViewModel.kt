@@ -50,14 +50,17 @@ class ParticipantListViewModel @Inject constructor(
             }
             .catch { e ->
                 _state.update {
-                    it.copy(
-                        isLoading = false,
-                        snackbar = SnackbarData(
+                    it.copy(isLoading = false)
+                }
+
+                _effect.emit(
+                    ParticipantListEffect.ShowSnackbar(
+                        SnackbarData(
                             message = e.localizedMessage ?: "Gagal memuat data peserta",
                             type = SnackbarType.ERROR,
                         )
                     )
-                }
+                )
             }
             .launchIn(viewModelScope)
     }
