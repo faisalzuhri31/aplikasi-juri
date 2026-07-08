@@ -21,20 +21,24 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun createJudge(
         username: String,
+        email: String,
         password: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
     ): AppResult<User> =
-        dataSource.createJudge(username, password, displayName, judgeNumber, expertise)
+        dataSource.createJudge(username, email, password, displayName, judgeNumber, expertise)
 
     override suspend fun updateJudge(
         uid: String,
+        username: String,
+        email: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
         isActive: Boolean,
-    ): AppResult<String> = dataSource.updateJudge(uid, displayName, judgeNumber, expertise, isActive)
+    ): AppResult<String> =
+        dataSource.updateJudge(uid, username, email, displayName, judgeNumber, expertise, isActive)
 
     override suspend fun updateJudgePassword(
         newPassword: String

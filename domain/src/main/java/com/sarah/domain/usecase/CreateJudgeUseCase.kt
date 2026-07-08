@@ -11,11 +11,13 @@ class CreateJudgeUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         username: String,
+        email: String,
         password: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
     ): AppResult<User> {
+        val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$".toRegex()
         if (username.isBlank())
             return AppResult.Error.Validation(
                 field = ValidationField.CREATE_JUDGE,
@@ -25,6 +27,16 @@ class CreateJudgeUseCase @Inject constructor(
             return AppResult.Error.Validation(
                 field = ValidationField.CREATE_JUDGE,
                 message = "Username minimal 3 karakter"
+            )
+        if (email.isBlank())
+            return AppResult.Error.Validation(
+                field = ValidationField.CREATE_JUDGE,
+                message = "Email tidak boleh kosong"
+            )
+        if (!email.matches(emailRegex))
+            return AppResult.Error.Validation(
+                field = ValidationField.CREATE_JUDGE,
+                message = "Format email tidak valid"
             )
         if (password.length < 6)
             return AppResult.Error.Validation(
@@ -44,6 +56,7 @@ class CreateJudgeUseCase @Inject constructor(
 
         return repository.createJudge(
             username = username.trim().lowercase(),
+            email = email.trim().lowercase(),
             password = password,
             displayName = displayName.trim(),
             judgeNumber = judgeNumber,

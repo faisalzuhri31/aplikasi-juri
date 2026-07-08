@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,14 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -147,6 +145,25 @@ fun JudgeFormScreen(
                         enabled = !state.isLoading && state.mode == JudgeFormMode.CREATE,
                     )
 
+                    Spacer(Modifier.height(12.dp))
+
+                    JuriTextField(
+                        value = state.email,
+                        onValueChange = { event(JudgeFormEvent.OnEmailChange(email = it)) },
+                        label = "Email",
+                        placeholder = "juri@gmail.com",
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Email, null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        errorMessage = state.emailError,
+                        imeAction = ImeAction.Next,
+                        keyboardType = KeyboardType.Email,
+                        enabled = !state.isLoading,
+                    )
+
                     if (state.mode == JudgeFormMode.CREATE) {
                         Spacer(Modifier.height(12.dp))
 
@@ -221,6 +238,7 @@ fun JudgeFormScreen(
                     onClick = { event(JudgeFormEvent.OnSaveClick) },
                     isLoading = state.isLoading,
                     enabled = state.displayName.isNotBlank()
+                            && state.email.isNotBlank()
                             && (state.mode == JudgeFormMode.EDIT
                             || (state.username.isNotBlank() && state.password.isNotBlank())),
                 )

@@ -57,6 +57,7 @@ class JudgeFormViewModel @Inject constructor(
                     uid = judge.uid,
                     displayName = judge.displayName,
                     username = judge.username,
+                    email = judge.email,
                     expertise = judge.expertise,
                     judgeNumber = judge.judgeNumber,
                     isActive = judge.isActive,
@@ -76,6 +77,7 @@ class JudgeFormViewModel @Inject constructor(
             is JudgeFormEvent.OnNavigateBack -> onNavigateBack()
             is JudgeFormEvent.OnTogglePasswordVisibility -> onTogglePasswordVisibility()
             is JudgeFormEvent.OnUsernameChange -> onUsernameChange(value = event.username)
+            is JudgeFormEvent.OnEmailChange -> onEmailChange(value = event.email)
         }
     }
 
@@ -85,6 +87,10 @@ class JudgeFormViewModel @Inject constructor(
 
     fun onUsernameChange(value: String) {
         _state.update { it.copy(username = value, usernameError = null) }
+    }
+
+    fun onEmailChange(value: String) {
+        _state.update { it.copy(email = value, emailError = null) }
     }
 
     fun onPasswordChange(value: String) {
@@ -122,6 +128,7 @@ class JudgeFormViewModel @Inject constructor(
                 JudgeFormMode.CREATE -> {
                     val createResponse = createJudge(
                         username = state.username,
+                        email = state.email,
                         password = state.password,
                         displayName = state.displayName,
                         judgeNumber = state.judgeNumber,
@@ -138,6 +145,8 @@ class JudgeFormViewModel @Inject constructor(
                 JudgeFormMode.EDIT -> {
                     val updateResponse = updateJudge(
                         uid = state.uid,
+                        username = state.username,
+                        email = state.email,
                         displayName = state.displayName,
                         judgeNumber = state.judgeNumber,
                         expertise = state.expertise,

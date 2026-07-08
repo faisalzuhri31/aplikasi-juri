@@ -11,6 +11,7 @@ interface UserRepository {
 
     suspend fun createJudge(
         username: String,
+        email: String,
         password: String,
         displayName: String,
         judgeNumber: Int,
@@ -19,6 +20,8 @@ interface UserRepository {
 
     suspend fun updateJudge(
         uid: String,
+        username: String,
+        email: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
