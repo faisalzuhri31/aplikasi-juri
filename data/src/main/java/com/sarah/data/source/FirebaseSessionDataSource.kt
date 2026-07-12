@@ -92,11 +92,10 @@ class FirebaseSessionDataSource @Inject constructor(
 
                 val assigned = dto.assignedJudges.toMutableMap()
 
-                // Cek apakah peserta sudah diklaim juri lain
                 if (assigned.values.contains(participantId) &&
                     assigned[judgeUid] != participantId
                 ) {
-                    throw Exception("Peserta ini sudah dipilih juri lain")
+                    AppResult.Error.Remote("Peserta ini sudah dipilih juri lain")
                 }
 
                 assigned[judgeUid] = participantId
@@ -104,7 +103,6 @@ class FirebaseSessionDataSource @Inject constructor(
                     "assignedJudges" to assigned,
                 )
 
-                // Kalau semua juri sudah claim → mulai scoring + timer
                 if (assigned.size >= TOTAL_JUDGES) {
                     updates["phase"] = "scoring"
                     updates["timerStartedAt"] = Date()

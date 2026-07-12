@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val COLLECTION_COMPETITIONS = "competitions"
-private const val COLLECTION_MOVEMENTS    = "movements"
+private const val COLLECTION_MOVEMENTS = "movements"
 
 @Singleton
 class FirebaseCompetitionDataSource @Inject constructor(
@@ -58,9 +58,9 @@ class FirebaseCompetitionDataSource @Inject constructor(
     }
 
     suspend fun addMovement(
-        competitionId : String,
-        name          : String,
-        order         : Int,
+        competitionId: String,
+        name: String,
+        order: Int,
     ): AppResult<String> {
         return try {
             val dto = MovementDto(name = name, order = order)
@@ -77,8 +77,8 @@ class FirebaseCompetitionDataSource @Inject constructor(
     }
 
     suspend fun deleteMovement(
-        competitionId : String,
-        movementId    : String,
+        competitionId: String,
+        movementId: String,
     ): AppResult<String> {
         return try {
             firestore
