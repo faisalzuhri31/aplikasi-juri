@@ -33,10 +33,18 @@ interface ParticipantRepository {
         score: Score,
     ): AppResult<String>
 
-    fun observeScores(
+    fun observeMyScore(
         competitionId: String,
         participantId: String,
+        judgeUid: String,
+        sessionId: String,
+    ): Flow<Score?>
+
+    fun observeAllScores(
+        competitionId: String,
+        participantId: String,
+        sessionId: String,
     ): Flow<List<Score>>
 
-    fun observeResults(competitionId: String): Flow<List<ParticipantResult>>
+    fun observeResults(competitionId: String, sessionId: String = ""): Flow<List<ParticipantResult>>
 }

@@ -12,9 +12,13 @@ data class GroupSelectionUiState(
 ) {
 
     fun isReady(group: String): Boolean {
-        return session?.activeGroup == group && session.readyJudges.contains(currentUserUid)
+        return session?.phaseSelections?.get(currentUserUid) == group
+    }
+
+    fun getReadyCountFor(group: String): Int {
+        return session?.phaseSelections?.values?.count { it == group } ?: 0
     }
 
     val readyCount: Int
-        get() = session?.readyJudges?.size ?: 0
+        get() = session?.phaseSelections?.size ?: 0
 }

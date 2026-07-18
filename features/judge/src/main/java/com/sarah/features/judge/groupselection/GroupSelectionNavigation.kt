@@ -40,6 +40,8 @@ internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) 
                         }
                         GroupSelectionEffect.NavigateToParticipantSelection ->
                             navController.navigate(ParticipantSelectionNavigation)
+                        GroupSelectionEffect.NavigateToSessionSelection ->
+                            navController.popBackStack()
 
                     }
                 }

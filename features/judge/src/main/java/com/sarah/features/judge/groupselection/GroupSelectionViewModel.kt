@@ -88,6 +88,10 @@ class GroupSelectionViewModel @Inject constructor(
                 ) {
                     _effect.emit(GroupSelectionEffect.NavigateToParticipantSelection)
                 }
+
+                if (session.phase == SessionPhase.SESSION_SELECTION) {
+                    _effect.emit(GroupSelectionEffect.NavigateToSessionSelection)
+                }
             }
             .catch { }
             .launchIn(viewModelScope)

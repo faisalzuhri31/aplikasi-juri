@@ -43,6 +43,8 @@ import com.sarah.features.judge.profile.ProfileJudgeNavigation
 import com.sarah.features.judge.profile.profileJudgeScreen
 import com.sarah.features.judge.scoring.ScoringNavigation
 import com.sarah.features.judge.scoring.scoringScreen
+import com.sarah.features.judge.sessionselection.SessionSelectionNavigation
+import com.sarah.features.judge.sessionselection.sessionSelectionScreen
 import com.sarah.uikit.ui.component.JuriConfirmationDialog
 import com.sarah.uikit.ui.screen.Screen
 
@@ -89,7 +91,7 @@ internal fun JudgeHost(
     val items = listOf(
         JudgeBottomNavItem(
             name = "Dashboard",
-            route = GroupSelectionNavigation,
+            route = SessionSelectionNavigation,
             icon = Icons.Default.Group,
         ),
         JudgeBottomNavItem(
@@ -104,6 +106,7 @@ internal fun JudgeHost(
     }
 
     val title = when {
+        currentDestination?.hierarchy?.any { it.hasRoute(SessionSelectionNavigation::class) } == true -> "Pilih Sesi"
         currentDestination?.hierarchy?.any { it.hasRoute(GroupSelectionNavigation::class) } == true -> "Pilih Kelompok"
         currentDestination?.hierarchy?.any { it.hasRoute(ParticipantSelectionNavigation::class) } == true -> "Pilih Peserta"
         currentDestination?.hierarchy?.any { it.hasRoute(ScoringNavigation::class) } == true -> "Penilaian"
@@ -159,8 +162,9 @@ internal fun JudgeHost(
         NavHost(
             modifier = Modifier.padding(innerPadding),
             navController = navController,
-            startDestination = GroupSelectionNavigation
+            startDestination = SessionSelectionNavigation
         ) {
+            sessionSelectionScreen(navController)
             groupSelectionScreen(navController)
             participantSelectionScreen(navController)
             scoringScreen(navController)

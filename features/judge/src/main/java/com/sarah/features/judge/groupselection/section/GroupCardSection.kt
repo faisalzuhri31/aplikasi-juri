@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 internal fun GroupCard(
     group: String,
     isCurrentUserReady: Boolean,
+    readyCount: Int,
     isLoading: Boolean,
     onReadyClick: () -> Unit,
 ) {
@@ -82,7 +83,7 @@ internal fun GroupCard(
                         .padding(end = 4.dp),
                 )
                 Text(
-                    text = if (isCurrentUserReady) "Siap ✓" else "Ready",
+                    text = if (isCurrentUserReady) "Siap ($readyCount/5)" else "Ready ($readyCount/5)",
                     color = Color.White,
                 )
             }

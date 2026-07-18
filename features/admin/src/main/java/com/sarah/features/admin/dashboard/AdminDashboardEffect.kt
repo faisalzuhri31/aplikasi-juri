@@ -1,8 +1,9 @@
 package com.sarah.features.admin.dashboard
 
 sealed class AdminDashboardEffect {
-    object NavigateToJudgeList : AdminDashboardEffect()
-    object NavigateToParticipantList : AdminDashboardEffect()
-    object NavigateToMovementList : AdminDashboardEffect()
-    object NavigateToStatistics : AdminDashboardEffect()
+    data object NavigateToJudgeList : AdminDashboardEffect()
+    data object NavigateToParticipantList : AdminDashboardEffect()
+    data object NavigateToMovementList : AdminDashboardEffect()
+    data object NavigateToStatistics : AdminDashboardEffect()
+    data object NavigateToSessionList : AdminDashboardEffect()
 }

@@ -1,6 +1,7 @@
 package com.sarah.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 import java.util.Date
 
 data class CompetitionDto(
@@ -8,6 +9,8 @@ data class CompetitionDto(
     val id: String = "",
     val name: String = "",
     val date: Date? = null,
-    val isActive: Boolean = true,
+    @get:PropertyName("isActive")
+    @set:PropertyName("isActive")
+    var isActive: Boolean = true,
     val createdAt: Date? = null,
 )

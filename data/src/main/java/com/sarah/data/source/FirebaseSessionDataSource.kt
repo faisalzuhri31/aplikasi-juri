@@ -36,12 +36,44 @@ class FirebaseSessionDataSource @Inject constructor(
                     trySend(null)
                     return@addSnapshotListener
                 }
-                val session = snapshot
-                    ?.toObject(SessionDto::class.java)
-                    ?.toDomain()
-                trySend(session)
+                trySend(snapshot?.toObject(SessionDto::class.java)?.toDomain())
             }
         awaitClose { listener.remove() }
+    }
+
+    suspend fun setSessionReady(
+        competitionId: String,
+        judgeUid: String,
+        judgingSessionId: String,
+    ): AppResult<Unit> {
+        return try {
+            firestore.runTransaction { transaction ->
+                val ref = sessionRef(competitionId)
+                val dto = transaction.get(ref).toObject(SessionDto::class.java)
+                    ?: return@runTransaction
+
+                val selections = dto.phaseSelections.toMutableMap()
+                selections[judgeUid] = judgingSessionId
+
+                val allAgree = selections.size >= TOTAL_JUDGES &&
+                        selections.values.distinct().size == 1
+
+                val updates = if (allAgree) {
+                    mapOf(
+                        "phaseSelections" to emptyMap<String, String>(),
+                        "activeJudgingSessionId" to judgingSessionId,
+                        "phase" to "group_selection",
+                    )
+                } else {
+                    mapOf("phaseSelections" to selections)
+                }
+
+                transaction.update(ref, updates)
+            }.await()
+            AppResult.Success(Unit)
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal memilih sesi")
+        }
     }
 
     suspend fun setGroupReady(
@@ -52,29 +84,32 @@ class FirebaseSessionDataSource @Inject constructor(
         return try {
             firestore.runTransaction { transaction ->
                 val ref = sessionRef(competitionId)
-                val snapshot = transaction.get(ref)
-                val dto = snapshot.toObject(SessionDto::class.java)
+                val dto = transaction.get(ref).toObject(SessionDto::class.java)
                     ?: return@runTransaction
 
-                val currentReady = dto.readyJudges.toMutableList()
-                if (judgeUid !in currentReady) currentReady.add(judgeUid)
+                val selections = dto.phaseSelections.toMutableMap()
+                selections[judgeUid] = group
 
-                val updates = mutableMapOf(
-                    "readyJudges" to currentReady,
-                    "activeGroup" to group,
-                )
+                val allAgree = selections.size >= TOTAL_JUDGES &&
+                        selections.values.distinct().size == 1
 
-                if (currentReady.size >= TOTAL_JUDGES) {
-                    updates["phase"] = "participant_selection"
-                    updates["readyJudges"] = emptyList<String>()
-                    updates["assignedJudges"] = emptyMap<String, String>()
+                val updates = if (allAgree) {
+                    mapOf(
+                        "phaseSelections" to emptyMap<String, String>(),
+                        "activeGroup" to group,
+                        "phase" to "participant_selection",
+                        "assignedJudges" to emptyMap<String, String>(),
+                        "readyJudges" to emptyList<String>(),
+                    )
+                } else {
+                    mapOf("phaseSelections" to selections)
                 }
 
                 transaction.update(ref, updates)
             }.await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            AppResult.Error.Remote(e.localizedMessage ?: "Gagal set ready")
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal memilih kelompok")
         }
     }
 
@@ -86,8 +121,7 @@ class FirebaseSessionDataSource @Inject constructor(
         return try {
             firestore.runTransaction { transaction ->
                 val ref = sessionRef(competitionId)
-                val snapshot = transaction.get(ref)
-                val dto = snapshot.toObject(SessionDto::class.java)
+                val dto = transaction.get(ref).toObject(SessionDto::class.java)
                     ?: return@runTransaction
 
                 val assigned = dto.assignedJudges.toMutableMap()
@@ -95,17 +129,14 @@ class FirebaseSessionDataSource @Inject constructor(
                 if (assigned.values.contains(participantId) &&
                     assigned[judgeUid] != participantId
                 ) {
-                    AppResult.Error.Remote("Peserta ini sudah dipilih juri lain")
+                    throw Exception("Peserta ini sudah dipilih juri lain")
                 }
 
                 assigned[judgeUid] = participantId
-                val updates = mutableMapOf<String, Any>(
-                    "assignedJudges" to assigned,
-                )
+                val updates = mutableMapOf<String, Any>("assignedJudges" to assigned)
 
                 if (assigned.size >= TOTAL_JUDGES) {
                     updates["phase"] = "scoring"
-                    updates["timerStartedAt"] = Date()
                     updates["readyJudges"] = emptyList<String>()
                 }
 
@@ -141,7 +172,6 @@ class FirebaseSessionDataSource @Inject constructor(
                 mapOf(
                     "currentMovementIndex" to movementIndex,
                     "currentMovementId" to movementId,
-                    "timerStartedAt" to Date(),
                     "phase" to "scoring",
                     "readyJudges" to emptyList<String>(),
                 )
@@ -152,21 +182,51 @@ class FirebaseSessionDataSource @Inject constructor(
         }
     }
 
-    suspend fun resetSession(competitionId: String): AppResult<Unit> {
+    suspend fun completeGroupAndAdvance(
+        competitionId: String,
+        allGroups: List<String>,
+    ): AppResult<Unit> {
         return try {
-            sessionRef(competitionId).update(
-                mapOf(
-                    "phase" to "group_selection",
-                    "activeGroup" to "",
-                    "currentMovementIndex" to 0,
-                    "currentMovementId" to "",
-                    "readyJudges" to emptyList<String>(),
-                    "assignedJudges" to emptyMap<String, String>(),
-                )
-            ).await()
+            firestore.runTransaction { transaction ->
+                val ref = sessionRef(competitionId)
+                val dto = transaction.get(ref).toObject(SessionDto::class.java)
+                    ?: return@runTransaction
+
+                val completedGroups = (dto.completedGroupsInActiveSession + dto.activeGroup).distinct()
+                val allGroupsDone = allGroups.isNotEmpty() && allGroups.all { it in completedGroups }
+
+                val updates = if (allGroupsDone) {
+                    val completedSessions = (dto.completedJudgingSessionIds + dto.activeJudgingSessionId).distinct()
+                    mapOf(
+                        "phase" to "session_selection",
+                        "activeJudgingSessionId" to "",
+                        "activeGroup" to "",
+                        "completedGroupsInActiveSession" to emptyList<String>(),
+                        "completedJudgingSessionIds" to completedSessions,
+                        "phaseSelections" to emptyMap<String, String>(),
+                        "assignedJudges" to emptyMap<String, String>(),
+                        "readyJudges" to emptyList<String>(),
+                        "currentMovementIndex" to 0,
+                        "currentMovementId" to "",
+                    )
+                } else {
+                    mapOf(
+                        "phase" to "group_selection",
+                        "activeGroup" to "",
+                        "completedGroupsInActiveSession" to completedGroups,
+                        "phaseSelections" to emptyMap<String, String>(),
+                        "assignedJudges" to emptyMap<String, String>(),
+                        "readyJudges" to emptyList<String>(),
+                        "currentMovementIndex" to 0,
+                        "currentMovementId" to "",
+                    )
+                }
+
+                transaction.update(ref, updates)
+            }.await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            AppResult.Error.Remote(e.localizedMessage ?: "Gagal reset sesi")
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menyelesaikan kelompok")
         }
     }
 }

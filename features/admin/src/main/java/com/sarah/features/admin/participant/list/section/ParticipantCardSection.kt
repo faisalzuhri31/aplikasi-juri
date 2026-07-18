@@ -56,13 +56,13 @@ internal fun ParticipantCard(participant: Participant) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Dinilai ${participant.scoredJudgeCount}/5 juri",
+                    text = "Dinilai ${participant.overallScoredJudgeCount}/5 juri",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             LinearProgressIndicator(
-                progress = { participant.scoredJudgeCount / 5f },
+                progress = { participant.overallScoredJudgeCount / 5f },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
@@ -70,9 +70,9 @@ internal fun ParticipantCard(participant: Participant) {
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
 
-            if (participant.scoredJudgeCount > 0) {
+            if (participant.overallScoredJudgeCount > 0) {
                 Text(
-                    text = "Skor: ${participant.finalScore}",
+                    text = "Skor: ${participant.overallFinalScore}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 8.dp),

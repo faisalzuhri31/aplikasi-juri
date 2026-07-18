@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -57,7 +56,7 @@ class AdminDashboardViewModel @Inject constructor(
                     it.copy(
                         participantCount = participants.size,
                         presentCount = participants.count { p -> p.isPresent },
-                        scoredCount = participants.count { p -> p.scoredJudgeCount >= 5 },
+                        scoredCount = participants.count { p -> p.overallScoredJudgeCount >= 5 },
                     )
                 }
             }
@@ -78,6 +77,7 @@ class AdminDashboardViewModel @Inject constructor(
             AdminDashboardEvent.OnParticipantListClick -> onParticipantListClick()
             AdminDashboardEvent.OnMovementListClick -> onMovementListClick()
             AdminDashboardEvent.OnStatisticsClick -> onStatisticsClick()
+            AdminDashboardEvent.OnSessionListClick -> onSessionListClick()
         }
     }
 
@@ -90,10 +90,14 @@ class AdminDashboardViewModel @Inject constructor(
     }
 
     fun onMovementListClick() {
-        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToMovementList) }
+        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToSessionList) }
     }
 
     fun onStatisticsClick() {
         viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToStatistics) }
+    }
+
+    fun onSessionListClick() {
+        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToSessionList) }
     }
 }

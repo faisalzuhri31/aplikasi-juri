@@ -6,7 +6,8 @@ data class Participant(
     val group: String = "",
     val order: Int = 0,
     val isPresent: Boolean = false,
-    val finalScore: Double = 0.0,
-    val scoredJudgeCount: Int = 0,
+    val sessionResults: Map<String, SessionResult> = emptyMap(),
+    val overallFinalScore: Double = 0.0,
+    val overallScoredJudgeCount: Int = 0,
     val createdAt: Long = 0,
 )

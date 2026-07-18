@@ -40,6 +40,8 @@ internal fun NavGraphBuilder.participantSelectionScreen(navController: NavContro
                         }
                         is ParticipantSelectionEffect.NavigateToScoring ->
                             navController.navigate(ScoringNavigation(effect.participantId))
+                        ParticipantSelectionEffect.NavigateBack ->
+                            navController.popBackStack()
 
                     }
                 }

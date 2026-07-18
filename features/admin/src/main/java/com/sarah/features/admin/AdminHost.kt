@@ -42,6 +42,8 @@ import com.sarah.features.admin.dashboard.adminDashboardScreen
 import com.sarah.features.admin.judge.form.judgeFormScreen
 import com.sarah.features.admin.judge.list.JudgeListNavigation
 import com.sarah.features.admin.judge.list.judgeListScreen
+import com.sarah.features.admin.judgingsession.JudgingSessionListNavigation
+import com.sarah.features.admin.judgingsession.judgingSessionListScreen
 import com.sarah.features.admin.movement.MovementListNavigation
 import com.sarah.features.admin.movement.movementListScreen
 import com.sarah.features.admin.participant.form.participantFormScreen
@@ -106,7 +108,7 @@ internal fun AdminHost(
         ),
         AdminBottomNavItem(
             name = "Gerakan",
-            route = MovementListNavigation,
+            route = JudgingSessionListNavigation,
             icon = Icons.Default.Moving,
         ),
         AdminBottomNavItem(
@@ -128,7 +130,7 @@ internal fun AdminHost(
         currentItem != null -> when (currentItem.route) {
             is JudgeListNavigation -> "Manajemen Juri"
             is ParticipantListNavigation -> "Peserta Lomba"
-            is MovementListNavigation -> "Daftar Gerakan"
+            is JudgingSessionListNavigation -> "Sesi & Gerakan"
             is ProfileNavigation -> "Profil Saya"
             else -> currentItem.name
         }
@@ -187,6 +189,7 @@ internal fun AdminHost(
             statisticsScreen(navController = navController)
             judgeListScreen(navController = navController)
             judgeFormScreen(navController = navController)
+            judgingSessionListScreen(navController = navController)
             movementListScreen(navController = navController)
             participantListScreen(navController = navController)
             participantFormScreen(navController = navController)

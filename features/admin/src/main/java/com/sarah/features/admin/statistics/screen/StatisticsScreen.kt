@@ -344,7 +344,7 @@ private fun LeaderboardCard(result: ParticipantResult) {
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "${result.participant.scoredJudgeCount}/5 juri",
+                        text = "${result.participant.overallScoredJudgeCount}/5 juri",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

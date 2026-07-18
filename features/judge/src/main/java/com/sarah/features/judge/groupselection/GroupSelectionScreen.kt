@@ -59,6 +59,7 @@ fun GroupSelectionScreen(
                         GroupCard(
                             group = group,
                             isCurrentUserReady = state.isReady(group),
+                            readyCount = state.getReadyCountFor(group),
                             isLoading = state.loadingGroup == group,
                             onReadyClick = { event(GroupSelectionEvent.OnReadyClick(group)) },
                         )

@@ -1,6 +1,7 @@
 package com.sarah.data.source
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.sarah.data.mapper.documentIdFor
 import com.sarah.data.mapper.toDomain
 import com.sarah.data.mapper.toDto
 import com.sarah.data.model.ParticipantDto
@@ -130,10 +131,11 @@ class FirebaseParticipantDataSource @Inject constructor(
 
             val scoreRef = participantRef
                 .collection(COLLECTION_SCORES)
-                .document(score.judgeId)
+                .document(documentIdFor(score.judgeId, score.sessionId))
 
             val existingScores = participantRef
                 .collection(COLLECTION_SCORES)
+                .whereEqualTo("sessionId", score.sessionId)
                 .get()
                 .await()
                 .documents
@@ -151,8 +153,10 @@ class FirebaseParticipantDataSource @Inject constructor(
                 batch.update(
                     participantRef,
                     mapOf(
-                        "finalScore" to finalScore,
-                        "scoredJudgeCount" to scoredCount,
+                        "sessionResults.${score.sessionId}" to mapOf(
+                            "finalScore" to finalScore,
+                            "scoredJudgeCount" to scoredCount,
+                        )
                     )
                 )
             }.await()
@@ -172,9 +176,41 @@ class FirebaseParticipantDataSource @Inject constructor(
         return trimmed.average()
     }
 
-    fun observeScores(
+    fun observeMyScore(
         competitionId: String,
         participantId: String,
+        judgeUid: String,
+        sessionId: String,
+    ): Flow<Score?> = callbackFlow {
+        if (judgeUid.isBlank() || sessionId.isBlank()) {
+            trySend(null)
+            return@callbackFlow
+        }
+
+        val listener = firestore
+            .collection(COLLECTION_COMPETITIONS)
+            .document(competitionId)
+            .collection(COLLECTION_PARTICIPANTS)
+            .document(participantId)
+            .collection(COLLECTION_SCORES)
+            .document(documentIdFor(judgeUid, sessionId))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(null)
+                    return@addSnapshotListener
+                }
+                val score = snapshot
+                    ?.toObject(ScoreDto::class.java)
+                    ?.toDomain()
+                trySend(score)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    fun observeAllScores(
+        competitionId: String,
+        participantId: String,
+        sessionId: String,
     ): Flow<List<Score>> = callbackFlow {
         val listener = firestore
             .collection(COLLECTION_COMPETITIONS)
@@ -182,6 +218,7 @@ class FirebaseParticipantDataSource @Inject constructor(
             .collection(COLLECTION_PARTICIPANTS)
             .document(participantId)
             .collection(COLLECTION_SCORES)
+            .whereEqualTo("sessionId", sessionId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())
@@ -195,7 +232,10 @@ class FirebaseParticipantDataSource @Inject constructor(
         awaitClose { listener.remove() }
     }
 
-    fun observeResults(competitionId: String): Flow<List<ParticipantResult>> = callbackFlow {
+    fun observeResults(
+        competitionId: String,
+        sessionId: String = "",   // "" = overall (semua sesi digabung)
+    ): Flow<List<ParticipantResult>> = callbackFlow {
         val listener = firestore
             .collection(COLLECTION_COMPETITIONS)
             .document(competitionId)
@@ -207,12 +247,21 @@ class FirebaseParticipantDataSource @Inject constructor(
                 }
                 val results = snapshot?.documents
                     ?.mapNotNull { it.toObject(ParticipantDto::class.java)?.toDomain() }
-                    ?.sortedByDescending { it.finalScore }
-                    ?.mapIndexed { index, participant ->
+                    ?.map { participant ->
+                        val finalScore = if (sessionId.isBlank()) {
+                            participant.overallFinalScore
+                        } else {
+                            participant.sessionResults[sessionId]?.finalScore ?: 0.0
+                        }
+                        participant to finalScore
+                    }
+                    ?.sortedByDescending { it.second }
+                    ?.mapIndexed { index, (participant, finalScore) ->
                         ParticipantResult(
                             participant = participant,
                             scores = emptyList(),
-                            finalScore = participant.finalScore,
+                            sessionId = sessionId,
+                            finalScore = finalScore,
                             rankInGroup = index + 1,
                         )
                     }

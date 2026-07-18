@@ -6,12 +6,14 @@ import java.util.Date
 data class SessionDto(
     @DocumentId
     val id: String = "current",
-    val phase: String = "group_selection",
+    val phase: String = "session_selection",
+    val activeJudgingSessionId: String = "",
     val activeGroup: String = "",
+    val phaseSelections: Map<String, String> = emptyMap(),
+    val completedJudgingSessionIds: List<String> = emptyList(),
+    val completedGroupsInActiveSession: List<String> = emptyList(),
     val currentMovementIndex: Int = 0,
     val currentMovementId: String = "",
-    val timerStartedAt: Date? = null,
-    val timerDurationSeconds: Int = 30,
     val readyJudges: List<String> = emptyList(),
     val assignedJudges: Map<String, String> = emptyMap(),
 )

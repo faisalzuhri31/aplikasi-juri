@@ -8,12 +8,17 @@ import javax.inject.Inject
 class AddMovementUseCase @Inject constructor(
     private val repository: CompetitionRepository,
 ) {
-    suspend operator fun invoke(competitionId: String, name: String, order: Int): AppResult<String> {
+    suspend operator fun invoke(
+        competitionId: String,
+        judgingSessionId: String,
+        name: String,
+        order: Int,
+    ): AppResult<String> {
         if (name.isBlank())
             return AppResult.Error.Validation(
                 field = ValidationField.ADD_MOVEMENT,
                 message = "Nama gerakan tidak boleh kosong"
             )
-        return repository.addMovement(competitionId, name.trim(), order)
+        return repository.addMovement(competitionId, judgingSessionId, name.trim(), order)
     }
 }

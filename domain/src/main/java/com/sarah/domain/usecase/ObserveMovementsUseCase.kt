@@ -8,6 +8,6 @@ import javax.inject.Inject
 class ObserveMovementsUseCase @Inject constructor(
     private val repository: CompetitionRepository,
 ) {
-    operator fun invoke(competitionId: String): Flow<List<Movement>> =
-        repository.observeMovements(competitionId)
+    operator fun invoke(competitionId: String, judgingSessionId: String): Flow<List<Movement>> =
+        repository.observeMovements(competitionId, judgingSessionId)
 }

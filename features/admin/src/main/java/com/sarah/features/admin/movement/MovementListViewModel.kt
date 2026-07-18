@@ -1,7 +1,9 @@
 package com.sarah.features.admin.movement
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.AddMovementUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
@@ -32,7 +34,10 @@ class MovementListViewModel @Inject constructor(
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
     observeMovements: ObserveMovementsUseCase,
     private val addMovement: AddMovementUseCase,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    private val sessionId: String = savedStateHandle.toRoute<MovementListNavigation>().sessionId
 
     private val _state = MutableStateFlow(MovementListUiState())
     val state: StateFlow<MovementListUiState> = _state.asStateFlow()
@@ -48,7 +53,7 @@ class MovementListViewModel @Inject constructor(
         observeActiveCompetition()
             .filterNotNull()
             .onEach { competition -> _state.update { it.copy(competitionId = competition.id) } }
-            .flatMapLatest { competition -> observeMovements(competition.id) }
+            .flatMapLatest { competition -> observeMovements(competition.id, sessionId) }
             .distinctUntilChanged()
             .onEach { movements ->
                 _state.update { it.copy(movements = movements, isLoading = false) }
@@ -94,7 +99,7 @@ class MovementListViewModel @Inject constructor(
 
         viewModelScope.launch {
             val nextOrder = state.movements.size + 1
-            when(val result = addMovement(competitionId, state.newMovementName, nextOrder)) {
+            when(val result = addMovement(competitionId, sessionId, state.newMovementName, nextOrder)) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isAdding = false, newMovementName = "") }
                 }

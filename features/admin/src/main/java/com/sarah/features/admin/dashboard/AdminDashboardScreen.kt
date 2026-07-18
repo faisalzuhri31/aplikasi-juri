@@ -146,11 +146,22 @@ fun AdminDashboardScreen(
 
             item {
                 AdminMenuCard(
+                    title = "Manajemen Sesi",
+                    description = "Kelola sesi penilaian (Pemanasan, dll)",
+                    icon = Icons.Rounded.EmojiEvents,
+                    iconBgColor = Color(0xFFF3E5F5),
+                    iconColor = Color(0xFF6A1B9A),
+                    onClick = { event(AdminDashboardEvent.OnSessionListClick) }
+                )
+            }
+
+            item {
+                AdminMenuCard(
                     title = "Statistik Nilai",
                     description = "Lihat nilai peserta secara realtime",
                     icon = Icons.Rounded.BarChart,
-                    iconBgColor = Color(0xFFF3E5F5),
-                    iconColor = Color(0xFF6A1B9A),
+                    iconBgColor = Color(0xFFE1F5FE),
+                    iconColor = Color(0xFF0288D1),
                     onClick = { event(AdminDashboardEvent.OnStatisticsClick) }
                 )
             }

@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sarah.features.judge.scoring.section.CurrentMovementCard
 import com.sarah.features.judge.scoring.section.ReadyProgressBar
-import com.sarah.features.judge.scoring.section.TimerBadge
 import com.sarah.features.judge.scoring.section.TotalErrorCard
 import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
@@ -65,13 +64,6 @@ fun ScoringScreen(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                },
-                actions = {
-                    TimerBadge(
-                        seconds = state.timerSeconds,
-                        isUrgent = state.timerSeconds <= 10,
-                        modifier = Modifier.padding(end = 16.dp),
-                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,

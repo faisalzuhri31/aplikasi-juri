@@ -40,6 +40,7 @@ internal fun NavGraphBuilder.scoringScreen(navController: NavController) {
                             snackbarHostState.showSnackbar(data = effect.snackbar)
                         }
                         ScoringEffect.NavigateBackToGroupSelection -> navController.navigateUp()
+                        ScoringEffect.NavigateBackToSessionSelection -> navController.navigateUp()
                     }
                 }
             }

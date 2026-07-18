@@ -53,7 +53,6 @@ class AttendanceViewModel @Inject constructor(
             .flatMapLatest { competition -> observeParticipants(competition.id) }
             .distinctUntilChanged()
             .onEach { participants ->
-                Log.e("TAG", "Firebase emit data baru: $participants")
                 _state.update { it.copy(participants = participants, isLoading = false) }
             }
             .catch { e ->

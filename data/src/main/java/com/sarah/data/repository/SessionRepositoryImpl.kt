@@ -16,6 +16,12 @@ class SessionRepositoryImpl @Inject constructor(
     override fun observeSession(competitionId: String): Flow<Session?> =
         dataSource.observeSession(competitionId)
 
+    override suspend fun setSessionReady(
+        competitionId: String,
+        judgeUid: String,
+        judgingSessionId: String,
+    ): AppResult<Unit> = dataSource.setSessionReady(competitionId, judgeUid, judgingSessionId)
+
     override suspend fun setGroupReady(
         competitionId: String,
         judgeUid: String,
@@ -39,7 +45,8 @@ class SessionRepositoryImpl @Inject constructor(
         movementIndex: Int,
     ): AppResult<Unit> = dataSource.nextMovement(competitionId, movementId, movementIndex)
 
-    override suspend fun resetSession(
+    override suspend fun completeGroupAndAdvance(
         competitionId: String,
-    ): AppResult<Unit> = dataSource.resetSession(competitionId)
+        allGroups: List<String>,
+    ): AppResult<Unit> = dataSource.completeGroupAndAdvance(competitionId, allGroups)
 }

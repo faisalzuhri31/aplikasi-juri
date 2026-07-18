@@ -76,6 +76,12 @@ class ParticipantSelectionViewModel @Inject constructor(
                         }
                     }
 
+                    if (session.phase == SessionPhase.GROUP_SELECTION ||
+                        session.phase == SessionPhase.SESSION_SELECTION
+                    ) {
+                        _effect.emit(ParticipantSelectionEffect.NavigateBack)
+                    }
+
                     val activeGroup = session.activeGroup
                     val filtered = if (activeGroup.isBlank()) {
                         participants

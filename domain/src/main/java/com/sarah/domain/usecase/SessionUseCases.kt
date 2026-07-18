@@ -51,10 +51,3 @@ class NextMovementUseCase @Inject constructor(
         movementIndex: Int,
     ): AppResult<Unit> = repository.nextMovement(competitionId, movementId, movementIndex)
 }
-
-class ResetSessionUseCase @Inject constructor(
-    private val repository: SessionRepository,
-) {
-    suspend operator fun invoke(competitionId: String): AppResult<Unit> =
-        repository.resetSession(competitionId)
-}
