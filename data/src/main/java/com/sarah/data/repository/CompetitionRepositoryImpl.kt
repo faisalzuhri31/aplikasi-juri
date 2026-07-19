@@ -1,12 +1,7 @@
 package com.sarah.data.repository
 
 import com.sarah.data.source.FirebaseCompetitionDataSource
-import com.sarah.domain.model.Competition
-import com.sarah.domain.model.JudgingSession
-import com.sarah.domain.model.Movement
 import com.sarah.domain.repository.CompetitionRepository
-import com.sarah.domain.result.AppResult
-import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -14,39 +9,45 @@ import javax.inject.Singleton
 class CompetitionRepositoryImpl @Inject constructor(
     private val dataSource: FirebaseCompetitionDataSource,
 ) : CompetitionRepository {
+    override fun observeActiveCompetition() = dataSource.observeActiveCompetition()
+    override fun observeCabang(competitionId: String) = dataSource.observeCabang(competitionId)
+    override suspend fun addCabang(competitionId: String, name: String, order: Int) =
+        dataSource.addCabang(competitionId, name, order)
 
-    override fun observeActiveCompetition(): Flow<Competition?> =
-        dataSource.observeActiveCompetition()
+    override suspend fun deleteCabang(competitionId: String, cabangId: String) =
+        dataSource.deleteCabang(competitionId, cabangId)
 
-    override fun observeJudgingSessions(competitionId: String): Flow<List<JudgingSession>> =
-        dataSource.observeJudgingSessions(competitionId)
+    override fun observeRounds(competitionId: String, cabangId: String) =
+        dataSource.observeRounds(competitionId, cabangId)
 
-    override suspend fun addJudgingSession(
+    override suspend fun addRound(
         competitionId: String,
+        cabangId: String,
         name: String,
-        order: Int,
-    ): AppResult<String> = dataSource.addJudgingSession(competitionId, name, order)
+        order: Int
+    ) =
+        dataSource.addRound(competitionId, cabangId, name, order)
 
-    override suspend fun deleteJudgingSession(
-        competitionId: String,
-        judgingSessionId: String,
-    ): AppResult<String> = dataSource.deleteJudgingSession(competitionId, judgingSessionId)
+    override suspend fun deleteRound(competitionId: String, cabangId: String, roundId: String) =
+        dataSource.deleteRound(competitionId, cabangId, roundId)
 
-    override fun observeMovements(
-        competitionId: String,
-        judgingSessionId: String,
-    ): Flow<List<Movement>> = dataSource.observeMovements(competitionId, judgingSessionId)
+    override fun observeMovements(competitionId: String, cabangId: String, roundId: String) =
+        dataSource.observeMovements(competitionId, cabangId, roundId)
 
     override suspend fun addMovement(
         competitionId: String,
-        judgingSessionId: String,
+        cabangId: String,
+        roundId: String,
         name: String,
-        order: Int,
-    ): AppResult<String> = dataSource.addMovement(competitionId, judgingSessionId, name, order)
+        order: Int
+    ) =
+        dataSource.addMovement(competitionId, cabangId, roundId, name, order)
 
     override suspend fun deleteMovement(
         competitionId: String,
-        judgingSessionId: String,
-        movementId: String,
-    ): AppResult<String> = dataSource.deleteMovement(competitionId, judgingSessionId, movementId)
+        cabangId: String,
+        roundId: String,
+        movementId: String
+    ) =
+        dataSource.deleteMovement(competitionId, cabangId, roundId, movementId)
 }

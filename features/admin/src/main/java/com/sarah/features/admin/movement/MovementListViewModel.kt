@@ -37,7 +37,9 @@ class MovementListViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val sessionId: String = savedStateHandle.toRoute<MovementListNavigation>().sessionId
+    private val nav = savedStateHandle.toRoute<MovementListNavigation>()
+    private val cabangId: String = nav.cabangId
+    private val roundId: String = nav.roundId
 
     private val _state = MutableStateFlow(MovementListUiState())
     val state: StateFlow<MovementListUiState> = _state.asStateFlow()
@@ -53,7 +55,7 @@ class MovementListViewModel @Inject constructor(
         observeActiveCompetition()
             .filterNotNull()
             .onEach { competition -> _state.update { it.copy(competitionId = competition.id) } }
-            .flatMapLatest { competition -> observeMovements(competition.id, sessionId) }
+            .flatMapLatest { competition -> observeMovements(competition.id, cabangId, roundId) }
             .distinctUntilChanged()
             .onEach { movements ->
                 _state.update { it.copy(movements = movements, isLoading = false) }
@@ -99,7 +101,7 @@ class MovementListViewModel @Inject constructor(
 
         viewModelScope.launch {
             val nextOrder = state.movements.size + 1
-            when(val result = addMovement(competitionId, sessionId, state.newMovementName, nextOrder)) {
+            when(val result = addMovement(competitionId, cabangId, roundId, state.newMovementName, nextOrder)) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isAdding = false, newMovementName = "") }
                 }

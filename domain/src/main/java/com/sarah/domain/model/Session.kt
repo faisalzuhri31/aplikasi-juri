@@ -3,14 +3,16 @@ package com.sarah.domain.model
 import com.sarah.domain.enum.SessionPhase
 
 data class Session(
+    val phase: SessionPhase,
+    val activeGroup: String,
+    val activeCabangId: String,
+    val activeJudgingSessionId: String,
+    val phaseSelections: Map<String, String>,
+    val assignedJudges: Map<String, String>,
+    val readyJudges: List<String>,
     val currentMovementIndex: Int,
     val currentMovementId: String,
-    val phase: SessionPhase,
-    val activeJudgingSessionId: String,
-    val activeGroup: String,
-    val phaseSelections: Map<String, String>,
-    val completedJudgingSessionIds: List<String>,
-    val completedGroupsInActiveSession: List<String>,
-    val readyJudges: List<String>,
-    val assignedJudges: Map<String, String>,
+    val completedGroups: List<String>,
+    val completedCabangByGroup: Map<String, List<String>>,
+    val completedRoundsByCabangGroup: Map<String, Map<String, List<String>>>,
 )

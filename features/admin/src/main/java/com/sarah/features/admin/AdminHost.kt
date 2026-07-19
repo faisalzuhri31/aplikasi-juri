@@ -42,8 +42,9 @@ import com.sarah.features.admin.dashboard.adminDashboardScreen
 import com.sarah.features.admin.judge.form.judgeFormScreen
 import com.sarah.features.admin.judge.list.JudgeListNavigation
 import com.sarah.features.admin.judge.list.judgeListScreen
-import com.sarah.features.admin.judgingsession.JudgingSessionListNavigation
-import com.sarah.features.admin.judgingsession.judgingSessionListScreen
+import com.sarah.features.admin.cabang.CabangListNavigation
+import com.sarah.features.admin.cabang.cabangListScreen
+import com.sarah.features.admin.round.roundListScreen
 import com.sarah.features.admin.movement.MovementListNavigation
 import com.sarah.features.admin.movement.movementListScreen
 import com.sarah.features.admin.participant.form.participantFormScreen
@@ -107,8 +108,8 @@ internal fun AdminHost(
             icon = Icons.Default.People,
         ),
         AdminBottomNavItem(
-            name = "Gerakan",
-            route = JudgingSessionListNavigation,
+            name = "Cabang",
+            route = CabangListNavigation,
             icon = Icons.Default.Moving,
         ),
         AdminBottomNavItem(
@@ -130,7 +131,7 @@ internal fun AdminHost(
         currentItem != null -> when (currentItem.route) {
             is JudgeListNavigation -> "Manajemen Juri"
             is ParticipantListNavigation -> "Peserta Lomba"
-            is JudgingSessionListNavigation -> "Sesi & Gerakan"
+            is CabangListNavigation -> "Manajemen Cabang"
             is ProfileNavigation -> "Profil Saya"
             else -> currentItem.name
         }
@@ -189,7 +190,8 @@ internal fun AdminHost(
             statisticsScreen(navController = navController)
             judgeListScreen(navController = navController)
             judgeFormScreen(navController = navController)
-            judgingSessionListScreen(navController = navController)
+            cabangListScreen(navController = navController)
+            roundListScreen(navController = navController)
             movementListScreen(navController = navController)
             participantListScreen(navController = navController)
             participantFormScreen(navController = navController)

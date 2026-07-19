@@ -1,5 +1,6 @@
 package com.sarah.data.source
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.sarah.data.mapper.documentIdFor
 import com.sarah.data.mapper.toDomain
@@ -133,47 +134,15 @@ class FirebaseParticipantDataSource @Inject constructor(
                 .collection(COLLECTION_SCORES)
                 .document(documentIdFor(score.judgeId, score.sessionId))
 
-            val existingScores = participantRef
-                .collection(COLLECTION_SCORES)
-                .whereEqualTo("sessionId", score.sessionId)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.toObject(ScoreDto::class.java) }
-                .filter { it.judgeId != score.judgeId && it.isSubmitted }
-                .map { it.totalError }
-                .toMutableList()
-                .also { it.add(score.totalError) }
-
-            val finalScore = calculateFinalScore(existingScores)
-            val scoredCount = existingScores.size
-
             firestore.runBatch { batch ->
                 batch.set(scoreRef, scoreDto)
-                batch.update(
-                    participantRef,
-                    mapOf(
-                        "sessionResults.${score.sessionId}" to mapOf(
-                            "finalScore" to finalScore,
-                            "scoredJudgeCount" to scoredCount,
-                        )
-                    )
-                )
+                batch.update(participantRef, "scoredJudgeCount", FieldValue.increment(1))
             }.await()
 
             AppResult.Success(data = "Berhasil submit nilai")
         } catch (e: Exception) {
             AppResult.Error.Remote(message = e.localizedMessage ?: "Gagal submit nilai")
         }
-    }
-
-    private fun calculateFinalScore(errors: List<Int>): Double {
-        if (errors.isEmpty()) return 0.0
-        if (errors.size <= 2) return errors.average()
-
-        val sorted = errors.sorted()
-        val trimmed = sorted.drop(1).dropLast(1)
-        return trimmed.average()
     }
 
     fun observeMyScore(
@@ -234,7 +203,7 @@ class FirebaseParticipantDataSource @Inject constructor(
 
     fun observeResults(
         competitionId: String,
-        sessionId: String = "",   // "" = overall (semua sesi digabung)
+        sessionId: String = "",
     ): Flow<List<ParticipantResult>> = callbackFlow {
         val listener = firestore
             .collection(COLLECTION_COMPETITIONS)
@@ -247,21 +216,13 @@ class FirebaseParticipantDataSource @Inject constructor(
                 }
                 val results = snapshot?.documents
                     ?.mapNotNull { it.toObject(ParticipantDto::class.java)?.toDomain() }
-                    ?.map { participant ->
-                        val finalScore = if (sessionId.isBlank()) {
-                            participant.overallFinalScore
-                        } else {
-                            participant.sessionResults[sessionId]?.finalScore ?: 0.0
-                        }
-                        participant to finalScore
-                    }
-                    ?.sortedByDescending { it.second }
-                    ?.mapIndexed { index, (participant, finalScore) ->
+                    ?.sortedByDescending { it.scoredJudgeCount }
+                    ?.mapIndexed { index, participant ->
                         ParticipantResult(
                             participant = participant,
                             scores = emptyList(),
                             sessionId = sessionId,
-                            finalScore = finalScore,
+                            finalScore = 0.0,
                             rankInGroup = index + 1,
                         )
                     }

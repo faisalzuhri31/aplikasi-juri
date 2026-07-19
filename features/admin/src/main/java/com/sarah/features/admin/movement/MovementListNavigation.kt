@@ -15,7 +15,10 @@ import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MovementListNavigation(val sessionId: String) : Screen
+data class MovementListNavigation(
+    val cabangId: String,
+    val roundId: String,
+) : Screen
 
 internal fun NavGraphBuilder.movementListScreen(navController: NavController) {
     composable<MovementListNavigation> {

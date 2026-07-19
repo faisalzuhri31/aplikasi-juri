@@ -1,4 +1,4 @@
-package com.sarah.features.admin.judgingsession
+package com.sarah.features.admin.round
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,16 +16,18 @@ import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object JudgingSessionListNavigation : Screen
+data class RoundListNavigation(
+    val cabangId: String
+) : Screen
 
-internal fun NavGraphBuilder.judgingSessionListScreen(navController: NavController) {
-    composable<JudgingSessionListNavigation> {
+internal fun NavGraphBuilder.roundListScreen(navController: NavController) {
+    composable<RoundListNavigation> {
         val lifecycleOwner = LocalLifecycleOwner.current
-        val viewModel: JudgingSessionListViewModel = hiltViewModel()
+        val viewModel: RoundListViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
         val snackbarHostState = rememberJuriSnackbarHostState()
 
-        JudgingSessionListScreen(
+        RoundListScreen(
             state = state,
             event = viewModel::onEvent,
             snackbarHostState = snackbarHostState
@@ -35,13 +37,18 @@ internal fun NavGraphBuilder.judgingSessionListScreen(navController: NavControll
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
                 viewModel.effect.collect { effect ->
                     when (effect) {
-                        is JudgingSessionListEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.snackbar)
+                        is RoundListEffect.ShowSnackbar -> {
+                            snackbarHostState.showSnackbar(data = effect.data)
                         }
-                        is JudgingSessionListEffect.NavigateToMovementList -> {
-                            navController.navigate(MovementListNavigation(effect.sessionId))
+                        is RoundListEffect.NavigateToMovementList -> {
+                            navController.navigate(
+                                MovementListNavigation(
+                                    cabangId = effect.cabangId,
+                                    roundId = effect.roundId
+                                )
+                            )
                         }
-                        JudgingSessionListEffect.NavigateBack -> navController.popBackStack()
+                        RoundListEffect.NavigateBack -> navController.popBackStack()
                     }
                 }
             }

@@ -11,7 +11,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.features.admin.judge.list.JudgeListNavigation
-import com.sarah.features.admin.judgingsession.JudgingSessionListNavigation
+import com.sarah.features.admin.cabang.CabangListNavigation
 import com.sarah.features.admin.movement.MovementListNavigation
 import com.sarah.features.admin.participant.list.ParticipantListNavigation
 import com.sarah.features.admin.statistics.StatisticsNavigation
@@ -49,7 +49,7 @@ internal fun NavGraphBuilder.adminDashboardScreen(navController: NavController) 
                             StatisticsNavigation
                         )
                         AdminDashboardEffect.NavigateToSessionList -> navController.navigate(
-                            JudgingSessionListNavigation
+                            CabangListNavigation
                         )
                     }
                 }

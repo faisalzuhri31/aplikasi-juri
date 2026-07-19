@@ -10,7 +10,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.sarah.features.judge.participantselection.ParticipantSelectionNavigation
+import com.sarah.features.judge.cabang.CabangSelectionNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
@@ -39,9 +39,9 @@ internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) 
                             snackbarHostState.showSnackbar(data = effect.snackbar)
                         }
                         GroupSelectionEffect.NavigateToParticipantSelection ->
-                            navController.navigate(ParticipantSelectionNavigation)
+                            navController.navigate(CabangSelectionNavigation)
                         GroupSelectionEffect.NavigateToSessionSelection ->
-                            navController.popBackStack()
+                            navController.navigate(CabangSelectionNavigation)
 
                     }
                 }

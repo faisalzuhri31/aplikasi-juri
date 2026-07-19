@@ -13,8 +13,6 @@ data class ParticipantDto(
     @get:PropertyName("isPresent")
     @set:PropertyName("isPresent")
     var isPresent: Boolean = false,
-    val sessionResults: Map<String, SessionResultDto> = emptyMap(),
-    val overallFinalScore: Double = 0.0,
-    val overallScoredJudgeCount: Int = 0,
+    val scoredJudgeCount: Int = 0,
     val createdAt: Date? = null,
 )

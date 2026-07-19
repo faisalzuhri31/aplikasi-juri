@@ -1,10 +1,7 @@
 package com.sarah.data.repository
 
 import com.sarah.data.source.FirebaseSessionDataSource
-import com.sarah.domain.model.Session
 import com.sarah.domain.repository.SessionRepository
-import com.sarah.domain.result.AppResult
-import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,41 +9,42 @@ import javax.inject.Singleton
 class SessionRepositoryImpl @Inject constructor(
     private val dataSource: FirebaseSessionDataSource,
 ) : SessionRepository {
+    override fun observeSession(competitionId: String) = dataSource.observeSession(competitionId)
+    override suspend fun setGroupReady(competitionId: String, judgeUid: String, group: String) =
+        dataSource.setGroupReady(competitionId, judgeUid, group)
 
-    override fun observeSession(competitionId: String): Flow<Session?> =
-        dataSource.observeSession(competitionId)
+    override suspend fun setCabangReady(competitionId: String, judgeUid: String, cabangId: String) =
+        dataSource.setCabangReady(competitionId, judgeUid, cabangId)
 
-    override suspend fun setSessionReady(
-        competitionId: String,
-        judgeUid: String,
-        judgingSessionId: String,
-    ): AppResult<Unit> = dataSource.setSessionReady(competitionId, judgeUid, judgingSessionId)
-
-    override suspend fun setGroupReady(
-        competitionId: String,
-        judgeUid: String,
-        group: String,
-    ): AppResult<Unit> = dataSource.setGroupReady(competitionId, judgeUid, group)
+    override suspend fun setSessionReady(competitionId: String, judgeUid: String, roundId: String) =
+        dataSource.setSessionReady(competitionId, judgeUid, roundId)
 
     override suspend fun claimParticipant(
         competitionId: String,
         judgeUid: String,
-        participantId: String,
-    ): AppResult<Unit> = dataSource.claimParticipant(competitionId, judgeUid, participantId)
+        participantId: String
+    ) =
+        dataSource.claimParticipant(competitionId, judgeUid, participantId)
 
-    override suspend fun setMovementReady(
-        competitionId: String,
-        judgeUid: String,
-    ): AppResult<Unit> = dataSource.setMovementReady(competitionId, judgeUid)
+    override suspend fun setMovementReady(competitionId: String, judgeUid: String) =
+        dataSource.setMovementReady(competitionId, judgeUid)
 
     override suspend fun nextMovement(
         competitionId: String,
         movementId: String,
-        movementIndex: Int,
-    ): AppResult<Unit> = dataSource.nextMovement(competitionId, movementId, movementIndex)
+        movementIndex: Int
+    ) =
+        dataSource.nextMovement(competitionId, movementId, movementIndex)
 
-    override suspend fun completeGroupAndAdvance(
-        competitionId: String,
-        allGroups: List<String>,
-    ): AppResult<Unit> = dataSource.completeGroupAndAdvance(competitionId, allGroups)
+    override suspend fun completeAndCascade(
+        competitionId: String, group: String, cabangId: String, roundId: String,
+        allRoundIdsInCabang: List<String>, allCabangIds: List<String>,
+    ) = dataSource.completeAndCascade(
+        competitionId,
+        group,
+        cabangId,
+        roundId,
+        allRoundIdsInCabang,
+        allCabangIds
+    )
 }

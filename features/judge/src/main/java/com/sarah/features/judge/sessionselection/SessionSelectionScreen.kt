@@ -55,7 +55,7 @@ fun SessionSelectionScreen(
                 ) {
                     items(state.sessions) { session ->
                         SessionCard(
-                            judgingSession = session,
+                            round = session,
                             isCurrentUserReady = state.isReady(session.id),
                             readyCount = state.getReadyCountFor(session.id),
                             isLoading = state.loadingSessionId == session.id,

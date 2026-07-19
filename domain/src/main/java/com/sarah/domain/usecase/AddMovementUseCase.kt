@@ -10,7 +10,8 @@ class AddMovementUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         competitionId: String,
-        judgingSessionId: String,
+        cabangId: String,
+        roundId: String,
         name: String,
         order: Int,
     ): AppResult<String> {
@@ -19,6 +20,6 @@ class AddMovementUseCase @Inject constructor(
                 field = ValidationField.ADD_MOVEMENT,
                 message = "Nama gerakan tidak boleh kosong"
             )
-        return repository.addMovement(competitionId, judgingSessionId, name.trim(), order)
+        return repository.addMovement(competitionId, cabangId, roundId, name.trim(), order)
     }
 }

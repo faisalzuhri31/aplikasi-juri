@@ -2,12 +2,14 @@ package com.sarah.data.source
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.sarah.data.mapper.toDomain
+import com.sarah.data.model.CabangDto
 import com.sarah.data.model.CompetitionDto
-import com.sarah.data.model.JudgingSessionDto
 import com.sarah.data.model.MovementDto
+import com.sarah.data.model.RoundDto
+import com.sarah.domain.model.Cabang
 import com.sarah.domain.model.Competition
-import com.sarah.domain.model.JudgingSession
 import com.sarah.domain.model.Movement
+import com.sarah.domain.model.Round
 import com.sarah.domain.result.AppResult
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +19,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val COLLECTION_COMPETITIONS = "competitions"
-private const val COLLECTION_JUDGING_SESSIONS = "judgingSessions"
+private const val COLLECTION_CABANG = "cabang"
+private const val COLLECTION_ROUNDS = "rounds"
 private const val COLLECTION_MOVEMENTS = "movements"
 
 @Singleton
@@ -29,93 +32,134 @@ class FirebaseCompetitionDataSource @Inject constructor(
             .whereEqualTo("isActive", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(null)
-                    return@addSnapshotListener
+                    trySend(null); return@addSnapshotListener
                 }
-                val competition = snapshot?.documents
-                    ?.firstOrNull()
-                    ?.toObject(CompetitionDto::class.java)
-                    ?.toDomain()
+                val competition = snapshot?.documents?.firstOrNull()
+                    ?.toObject(CompetitionDto::class.java)?.toDomain()
                 trySend(competition)
             }
         awaitClose { listener.remove() }
     }
 
-    fun observeJudgingSessions(competitionId: String): Flow<List<JudgingSession>> = callbackFlow {
+    fun observeCabang(competitionId: String): Flow<List<Cabang>> = callbackFlow {
         val listener = firestore
-            .collection(COLLECTION_COMPETITIONS)
-            .document(competitionId)
-            .collection(COLLECTION_JUDGING_SESSIONS)
+            .collection(COLLECTION_COMPETITIONS).document(competitionId)
+            .collection(COLLECTION_CABANG)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(emptyList())
-                    return@addSnapshotListener
+                    trySend(emptyList()); return@addSnapshotListener
                 }
-                val sessions = snapshot?.documents
-                    ?.mapNotNull { doc -> doc.toObject(JudgingSessionDto::class.java)?.toDomain(doc.id) }
-                    ?.sortedBy { it.order }
-                    ?: emptyList()
-                trySend(sessions)
+                val list = snapshot?.documents
+                    ?.mapNotNull { doc -> doc.toObject(CabangDto::class.java)?.toDomain(doc.id) }
+                    ?.sortedBy { it.order } ?: emptyList()
+                trySend(list)
             }
         awaitClose { listener.remove() }
     }
 
-    suspend fun addJudgingSession(
+    suspend fun addCabang(competitionId: String, name: String, order: Int): AppResult<String> {
+        return try {
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).add(CabangDto(name = name, order = order)).await()
+            AppResult.Success(data = "Berhasil menambah cabang")
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menambah cabang")
+        }
+    }
+
+    suspend fun deleteCabang(competitionId: String, cabangId: String): AppResult<String> {
+        return try {
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId).delete().await()
+            AppResult.Success(data = "Berhasil menghapus cabang")
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus cabang")
+        }
+    }
+
+    fun observeRounds(competitionId: String, cabangId: String): Flow<List<Round>> = callbackFlow {
+        android.util.Log.d("ObserveRounds", "query path: competitions/$competitionId/cabang/$cabangId/rounds")
+        val listener = firestore
+            .collection(COLLECTION_COMPETITIONS).document(competitionId)
+            .collection(COLLECTION_CABANG).document(cabangId)
+            .collection(COLLECTION_ROUNDS)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    android.util.Log.e("ObserveRounds", "Firestore listener error", error)
+                    close(error)
+                    return@addSnapshotListener
+                }
+
+                android.util.Log.d("ObserveRounds", "snapshot size: ${snapshot?.documents?.size}")
+                snapshot?.documents?.forEach { doc ->
+                    android.util.Log.d("ObserveRounds", "doc ${doc.id}: ${doc.data}")
+                }
+
+                val list = snapshot?.documents
+                    ?.mapNotNull { doc ->
+                        try {
+                            doc.toObject(RoundDto::class.java)?.toDomain(doc.id)
+                        } catch (e: Exception) {
+                            android.util.Log.e("ObserveRounds", "mapping failed for ${doc.id}", e)
+                            null
+                        }
+                    }
+                    ?.sortedBy { it.order } ?: emptyList()
+
+                android.util.Log.d("ObserveRounds", "mapped rounds: $list")
+                trySend(list)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun addRound(
         competitionId: String,
+        cabangId: String,
         name: String,
-        order: Int,
+        order: Int
     ): AppResult<String> {
         return try {
-            val dto = JudgingSessionDto(name = name, order = order)
-            firestore
-                .collection(COLLECTION_COMPETITIONS)
-                .document(competitionId)
-                .collection(COLLECTION_JUDGING_SESSIONS)
-                .add(dto)
-                .await()
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId)
+                .collection(COLLECTION_ROUNDS).add(RoundDto(name = name, order = order)).await()
             AppResult.Success(data = "Berhasil menambah sesi")
         } catch (e: Exception) {
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal menambah sesi")
         }
     }
 
-    suspend fun deleteJudgingSession(
+    suspend fun deleteRound(
         competitionId: String,
-        judgingSessionId: String,
+        cabangId: String,
+        roundId: String
     ): AppResult<String> {
         return try {
-            firestore
-                .collection(COLLECTION_COMPETITIONS)
-                .document(competitionId)
-                .collection(COLLECTION_JUDGING_SESSIONS)
-                .document(judgingSessionId)
-                .delete()
-                .await()
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId)
+                .collection(COLLECTION_ROUNDS).document(roundId).delete().await()
             AppResult.Success(data = "Berhasil menghapus sesi")
         } catch (e: Exception) {
-            AppResult.Error.Remote(message = e.localizedMessage ?: "Gagal menghapus sesi")
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus sesi")
         }
     }
 
     fun observeMovements(
         competitionId: String,
-        judgingSessionId: String,
+        cabangId: String,
+        roundId: String
     ): Flow<List<Movement>> = callbackFlow {
         val listener = firestore
-            .collection(COLLECTION_COMPETITIONS)
-            .document(competitionId)
-            .collection(COLLECTION_JUDGING_SESSIONS)
-            .document(judgingSessionId)
+            .collection(COLLECTION_COMPETITIONS).document(competitionId)
+            .collection(COLLECTION_CABANG).document(cabangId)
+            .collection(COLLECTION_ROUNDS).document(roundId)
             .collection(COLLECTION_MOVEMENTS)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(emptyList())
-                    return@addSnapshotListener
+                    trySend(emptyList()); return@addSnapshotListener
                 }
                 val movements = snapshot?.documents
                     ?.mapNotNull { it.toObject(MovementDto::class.java)?.toDomain() }
-                    ?.sortedBy { it.order }
-                    ?: emptyList()
+                    ?.sortedBy { it.order } ?: emptyList()
                 trySend(movements)
             }
         awaitClose { listener.remove() }
@@ -123,19 +167,16 @@ class FirebaseCompetitionDataSource @Inject constructor(
 
     suspend fun addMovement(
         competitionId: String,
-        judgingSessionId: String,
+        cabangId: String,
+        roundId: String,
         name: String,
-        order: Int,
+        order: Int
     ): AppResult<String> {
         return try {
-            val dto = MovementDto(name = name, order = order)
-            firestore
-                .collection(COLLECTION_COMPETITIONS)
-                .document(competitionId)
-                .collection(COLLECTION_JUDGING_SESSIONS)
-                .document(judgingSessionId)
-                .collection(COLLECTION_MOVEMENTS)
-                .add(dto)
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId)
+                .collection(COLLECTION_ROUNDS).document(roundId)
+                .collection(COLLECTION_MOVEMENTS).add(MovementDto(name = name, order = order))
                 .await()
             AppResult.Success(data = "Berhasil menambah gerakan")
         } catch (e: Exception) {
@@ -145,22 +186,18 @@ class FirebaseCompetitionDataSource @Inject constructor(
 
     suspend fun deleteMovement(
         competitionId: String,
-        judgingSessionId: String,
-        movementId: String,
+        cabangId: String,
+        roundId: String,
+        movementId: String
     ): AppResult<String> {
         return try {
-            firestore
-                .collection(COLLECTION_COMPETITIONS)
-                .document(competitionId)
-                .collection(COLLECTION_JUDGING_SESSIONS)
-                .document(judgingSessionId)
-                .collection(COLLECTION_MOVEMENTS)
-                .document(movementId)
-                .delete()
-                .await()
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId)
+                .collection(COLLECTION_ROUNDS).document(roundId)
+                .collection(COLLECTION_MOVEMENTS).document(movementId).delete().await()
             AppResult.Success(data = "Berhasil menghapus gerakan")
         } catch (e: Exception) {
-            AppResult.Error.Remote(message = e.localizedMessage ?: "Gagal menghapus gerakan")
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus gerakan")
         }
     }
 }

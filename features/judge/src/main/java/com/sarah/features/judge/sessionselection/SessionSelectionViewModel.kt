@@ -6,7 +6,7 @@ import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
-import com.sarah.domain.usecase.ObserveJudgingSessionsUseCase
+import com.sarah.domain.usecase.ObserveRoundsUseCase
 import com.sarah.domain.usecase.ObserveSessionUseCase
 import com.sarah.domain.usecase.SetSessionReadyUseCase
 import com.sarah.uikit.ui.component.SnackbarData
@@ -21,9 +21,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -35,7 +37,7 @@ class SessionSelectionViewModel @Inject constructor(
     private val setSessionReady: SetSessionReadyUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
-    observeJudgingSessions: ObserveJudgingSessionsUseCase,
+    observeRounds: ObserveRoundsUseCase,
     observeSession: ObserveSessionUseCase,
 ) : ViewModel() {
 
@@ -43,9 +45,7 @@ class SessionSelectionViewModel @Inject constructor(
     val state: StateFlow<SessionSelectionUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<SessionSelectionEffect>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
+        replay = 0, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val effect get() = _effect.asSharedFlow()
 
@@ -57,18 +57,31 @@ class SessionSelectionViewModel @Inject constructor(
 
         observeActiveCompetition()
             .onEach { competition ->
-                val compId = competition?.id
-                _state.update { it.copy(activeCompetitionId = compId) }
+                android.util.Log.d("ObserveRounds", "competitionId observed: ${competition?.id}")
+                _state.update { it.copy(activeCompetitionId = competition?.id) }
             }
             .filterNotNull()
             .flatMapLatest { competition ->
-                observeJudgingSessions(competition.id)
+                observeSession(competition.id).filterNotNull()
+                    .map { session ->
+                        android.util.Log.d("ObserveRounds", "activeCabangId observed: ${session.activeCabangId}")
+                        competition.id to session.activeCabangId
+                    }
             }
             .distinctUntilChanged()
-            .onEach { sessions ->
-                _state.update { it.copy(sessions = sessions) }
+            .filter { (_, cabangId) -> cabangId.isNotBlank() }
+            .flatMapLatest { (competitionId, cabangId) ->
+                android.util.Log.d("ObserveRounds", "calling observeRounds for: $competitionId / $cabangId")
+                observeRounds(competitionId, cabangId)
             }
-            .catch { }
+            .distinctUntilChanged()
+            .onEach { rounds ->
+                android.util.Log.d("ObserveRounds", "rounds emitted to ViewModel: ${rounds.size}")
+                _state.update { it.copy(sessions = rounds) }
+            }
+            .catch { e ->
+                android.util.Log.e("ObserveRounds", "ViewModel error", e)
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
@@ -78,7 +91,9 @@ class SessionSelectionViewModel @Inject constructor(
             .distinctUntilChanged()
             .onEach { session ->
                 _state.update { it.copy(session = session) }
-                if (session.phase == SessionPhase.GROUP_SELECTION) {
+                if (session.phase == SessionPhase.PARTICIPANT_SELECTION ||
+                    session.phase == SessionPhase.SCORING
+                ) {
                     _effect.emit(SessionSelectionEffect.NavigateToGroupSelection)
                 }
             }
@@ -101,22 +116,11 @@ class SessionSelectionViewModel @Inject constructor(
 
         viewModelScope.launch {
             when (val result = setSessionReady(competitionId, judgeUid, sessionId)) {
-                is AppResult.Success -> {
-                    _state.update { it.copy(loadingSessionId = null) }
-                }
-
+                is AppResult.Success -> _state.update { it.copy(loadingSessionId = null) }
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(loadingSessionId = null) }
-                    _effect.emit(
-                        SessionSelectionEffect.ShowSnackbar(
-                            SnackbarData(
-                                message = result.message,
-                                type = SnackbarType.ERROR
-                            )
-                        )
-                    )
+                    _effect.emit(SessionSelectionEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
                 }
-
                 else -> _state.update { it.copy(loadingSessionId = null) }
             }
         }

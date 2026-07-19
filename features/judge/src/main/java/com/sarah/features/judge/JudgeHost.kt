@@ -35,6 +35,8 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.sarah.features.judge.cabang.CabangSelectionNavigation
+import com.sarah.features.judge.cabang.cabangSelectionScreen
 import com.sarah.features.judge.groupselection.GroupSelectionNavigation
 import com.sarah.features.judge.groupselection.groupSelectionScreen
 import com.sarah.features.judge.participantselection.ParticipantSelectionNavigation
@@ -91,7 +93,7 @@ internal fun JudgeHost(
     val items = listOf(
         JudgeBottomNavItem(
             name = "Dashboard",
-            route = SessionSelectionNavigation,
+            route = GroupSelectionNavigation,
             icon = Icons.Default.Group,
         ),
         JudgeBottomNavItem(
@@ -106,8 +108,9 @@ internal fun JudgeHost(
     }
 
     val title = when {
-        currentDestination?.hierarchy?.any { it.hasRoute(SessionSelectionNavigation::class) } == true -> "Pilih Sesi"
         currentDestination?.hierarchy?.any { it.hasRoute(GroupSelectionNavigation::class) } == true -> "Pilih Kelompok"
+        currentDestination?.hierarchy?.any { it.hasRoute(CabangSelectionNavigation::class) } == true -> "Pilih Cabang"
+        currentDestination?.hierarchy?.any { it.hasRoute(SessionSelectionNavigation::class) } == true -> "Pilih Sesi"
         currentDestination?.hierarchy?.any { it.hasRoute(ParticipantSelectionNavigation::class) } == true -> "Pilih Peserta"
         currentDestination?.hierarchy?.any { it.hasRoute(ScoringNavigation::class) } == true -> "Penilaian"
         currentDestination?.hierarchy?.any { it.hasRoute(ProfileJudgeNavigation::class) } == true -> "Profil Saya"
@@ -162,10 +165,11 @@ internal fun JudgeHost(
         NavHost(
             modifier = Modifier.padding(innerPadding),
             navController = navController,
-            startDestination = SessionSelectionNavigation
+            startDestination = GroupSelectionNavigation
         ) {
-            sessionSelectionScreen(navController)
             groupSelectionScreen(navController)
+            cabangSelectionScreen(navController)
+            sessionSelectionScreen(navController)
             participantSelectionScreen(navController)
             scoringScreen(navController)
             profileJudgeScreen()

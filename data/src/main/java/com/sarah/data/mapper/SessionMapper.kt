@@ -5,20 +5,23 @@ import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.model.Session
 
 fun SessionDto.toDomain(): Session = Session(
-    currentMovementIndex = currentMovementIndex,
-    currentMovementId = currentMovementId,
     phase = when (phase.lowercase()) {
-        "session_selection" -> SessionPhase.SESSION_SELECTION
         "group_selection" -> SessionPhase.GROUP_SELECTION
+        "cabang_selection" -> SessionPhase.CABANG_SELECTION
+        "session_selection" -> SessionPhase.SESSION_SELECTION
         "participant_selection" -> SessionPhase.PARTICIPANT_SELECTION
         "scoring" -> SessionPhase.SCORING
-        else -> SessionPhase.SESSION_SELECTION
+        else -> SessionPhase.GROUP_SELECTION
     },
-    activeJudgingSessionId = activeJudgingSessionId,
     activeGroup = activeGroup,
+    activeCabangId = activeCabangId,
+    activeJudgingSessionId = activeJudgingSessionId,
     phaseSelections = phaseSelections,
-    completedJudgingSessionIds = completedJudgingSessionIds,
-    completedGroupsInActiveSession = completedGroupsInActiveSession,
-    readyJudges = readyJudges,
     assignedJudges = assignedJudges,
+    readyJudges = readyJudges,
+    currentMovementIndex = currentMovementIndex,
+    currentMovementId = currentMovementId,
+    completedGroups = completedGroups,
+    completedCabangByGroup = completedCabangByGroup,
+    completedRoundsByCabangGroup = completedRoundsByCabangGroup,
 )

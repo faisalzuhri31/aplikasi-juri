@@ -22,11 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.model.JudgingSession
+import com.sarah.domain.model.Round
 
 @Composable
 internal fun SessionCard(
-    judgingSession: JudgingSession,
+    round: Round,
     isCurrentUserReady: Boolean,
     readyCount: Int,
     isLoading: Boolean,
@@ -58,7 +58,7 @@ internal fun SessionCard(
                     modifier = Modifier.size(32.dp),
                 )
                 Text(
-                    text = judgingSession.name,
+                    text = round.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )

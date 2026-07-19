@@ -1,10 +1,10 @@
 package com.sarah.features.judge.sessionselection
 
-import com.sarah.domain.model.JudgingSession
+import com.sarah.domain.model.Round
 import com.sarah.domain.model.Session
 
 data class SessionSelectionUiState(
-    val sessions: List<JudgingSession> = emptyList(),
+    val sessions: List<Round> = emptyList(),
     val session: Session? = null,
     val activeCompetitionId: String? = null,
     val currentUserUid: String = "",

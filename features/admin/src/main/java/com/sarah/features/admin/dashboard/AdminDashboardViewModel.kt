@@ -56,7 +56,7 @@ class AdminDashboardViewModel @Inject constructor(
                     it.copy(
                         participantCount = participants.size,
                         presentCount = participants.count { p -> p.isPresent },
-                        scoredCount = participants.count { p -> p.overallScoredJudgeCount >= 5 },
+                        scoredCount = participants.count { p -> p.scoredJudgeCount >= 5 },
                     )
                 }
             }
@@ -75,9 +75,9 @@ class AdminDashboardViewModel @Inject constructor(
         when (event) {
             AdminDashboardEvent.OnJudgeListClick -> onJudgeListClick()
             AdminDashboardEvent.OnParticipantListClick -> onParticipantListClick()
-            AdminDashboardEvent.OnMovementListClick -> onMovementListClick()
+            AdminDashboardEvent.OnMovementListClick -> onCabangListClick()
             AdminDashboardEvent.OnStatisticsClick -> onStatisticsClick()
-            AdminDashboardEvent.OnSessionListClick -> onSessionListClick()
+            AdminDashboardEvent.OnSessionListClick -> onCabangListClick()
         }
     }
 
@@ -89,15 +89,11 @@ class AdminDashboardViewModel @Inject constructor(
         viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToParticipantList) }
     }
 
-    fun onMovementListClick() {
+    fun onCabangListClick() {
         viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToSessionList) }
     }
 
     fun onStatisticsClick() {
         viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToStatistics) }
-    }
-
-    fun onSessionListClick() {
-        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToSessionList) }
     }
 }

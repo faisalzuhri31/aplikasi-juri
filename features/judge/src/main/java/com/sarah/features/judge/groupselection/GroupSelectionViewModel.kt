@@ -83,13 +83,11 @@ class GroupSelectionViewModel @Inject constructor(
             .distinctUntilChanged()
             .onEach { session ->
                 _state.update { it.copy(session = session) }
-                if (session.phase == SessionPhase.PARTICIPANT_SELECTION || 
-                    session.phase == SessionPhase.SCORING
+                if (session.phase == SessionPhase.PARTICIPANT_SELECTION ||
+                    session.phase == SessionPhase.SCORING ||
+                    session.phase == SessionPhase.SESSION_SELECTION ||
+                    session.phase == SessionPhase.CABANG_SELECTION
                 ) {
-                    _effect.emit(GroupSelectionEffect.NavigateToParticipantSelection)
-                }
-
-                if (session.phase == SessionPhase.SESSION_SELECTION) {
                     _effect.emit(GroupSelectionEffect.NavigateToSessionSelection)
                 }
             }
