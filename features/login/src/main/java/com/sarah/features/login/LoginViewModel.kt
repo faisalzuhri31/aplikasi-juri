@@ -2,6 +2,7 @@ package com.sarah.features.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import com.sarah.domain.enum.UserRole
 import com.sarah.domain.enum.ValidationField
 import com.sarah.domain.result.AppResult
@@ -74,6 +75,9 @@ class LoginViewModel @Inject constructor(
             val state = _state.value
             when (val result = signInUseCase(state.username, state.password)) {
                 is AppResult.Success -> {
+                    // TODO: remove debug log
+                    android.util.Log.d("FLOW_DEBUG", "Login sukses. UID: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid}")
+                    android.util.Log.d("FLOW_DEBUG", "FirebaseApp project_id: ${com.google.firebase.FirebaseApp.getInstance().options.projectId}")
                     _state.update {
                         it.copy(isLoading = false)
                     }

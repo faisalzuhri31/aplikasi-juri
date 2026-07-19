@@ -16,7 +16,11 @@ import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object ParticipantSelectionNavigation : Screen
+data class ParticipantSelectionNavigation(
+    val isBrowsing: Boolean = false,
+    val groupId: String? = null,
+    val roundId: String? = null,
+) : Screen
 
 internal fun NavGraphBuilder.participantSelectionScreen(navController: NavController) {
     composable<ParticipantSelectionNavigation> {

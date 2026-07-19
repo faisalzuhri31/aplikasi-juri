@@ -9,4 +9,7 @@ data class Score(
     val totalError: Int,
     val isSubmitted: Boolean,
     val submittedAt: Long?,
+    val groupId: String,
+    val participantId: String,
+    val competitionId: String,
 )

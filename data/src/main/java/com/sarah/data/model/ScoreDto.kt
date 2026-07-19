@@ -1,6 +1,7 @@
 package com.sarah.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 import java.util.Date
 
 data class ScoreDto(
@@ -12,6 +13,11 @@ data class ScoreDto(
     val sessionId: String = "",
     val movements: Map<String, Int> = emptyMap(),
     val totalError: Int = 0,
-    val isSubmitted: Boolean = false,
+    @get:PropertyName("isSubmitted")
+    @set:PropertyName("isSubmitted")
+    var isSubmitted: Boolean = false,
     val submittedAt: Date? = null,
+    val groupId: String = "",
+    val participantId: String = "",
+    val competitionId: String = "",
 )

@@ -43,6 +43,18 @@ class ParticipantRepositoryImpl @Inject constructor(
         score: Score,
     ): AppResult<String> = dataSource.submitScore(competitionId, participantId, score)
 
+    override suspend fun saveScoreProgress(
+        competitionId: String,
+        participantId: String,
+        score: Score,
+    ): AppResult<Unit> = dataSource.saveScoreProgress(competitionId, participantId, score)
+
+    override fun observeMySubmittedScores(judgeId: String): Flow<List<Score>> =
+        dataSource.observeMySubmittedScores(judgeId)
+
+    override fun observeAllScoresForCompetition(competitionId: String): Flow<List<Score>> =
+        dataSource.observeAllScoresForCompetition(competitionId)
+
     override fun observeMyScore(
         competitionId: String,
         participantId: String,

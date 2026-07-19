@@ -32,11 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.sarah.features.judge.scoring.section.CurrentMovementCard
 import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
+import com.sarah.features.judge.scoring.section.CurrentMovementCard
 import com.sarah.features.judge.scoring.section.ReadyProgressBar
 import com.sarah.features.judge.scoring.section.TotalErrorCard
-import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
@@ -71,10 +70,12 @@ fun ScoringScreen(
                 ),
             )
 
-            ReadyProgressBar(
-                readyCount = state.readyCount,
-                total = REQUIRED_JUDGE_COUNT,
-            )
+            if (!state.isLastMovement) {
+                ReadyProgressBar(
+                    readyCount = state.readyCount,
+                    total = REQUIRED_JUDGE_COUNT,
+                )
+            }
 
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
@@ -86,7 +87,9 @@ fun ScoringScreen(
                             movement = movement,
                             selectedScore = state.scoreInputs[movement.id],
                             onScoreSelect = { event(ScoringEvent.OnScoreSelect(movement.id, it)) },
+                            onInputScore = { event(ScoringEvent.OnInputScore(movement.id, it)) },
                             isEnabled = !state.isSubmitted,
+                            isInputLoading = state.isInputLoading,
                         )
                     }
                 }
@@ -102,44 +105,50 @@ fun ScoringScreen(
                 item(key = "actions") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (!state.isSubmitted) {
+                            val isLastMovement = state.isLastMovement
+                            val isCurrentUserReady = state.isCurrentUserReady
+                            val isCurrentMovementScored = state.isCurrentMovementScored
+
                             Button(
-                                onClick = { event(ScoringEvent.OnReadyToNextClick) },
-                                enabled = !state.isCurrentUserReady &&
-                                        state.isCurrentMovementScored,
+                                onClick = {
+                                    if (isLastMovement) {
+                                        event(ScoringEvent.OnNextStepClick)
+                                    } else {
+                                        event(ScoringEvent.OnReadyToNextClick)
+                                    }
+                                },
+                                enabled = (isLastMovement && state.isCurrentMovementSaved) ||
+                                        (!isLastMovement && !isCurrentUserReady && isCurrentMovementScored),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (state.isCurrentUserReady)
+                                    containerColor = if (!isLastMovement && isCurrentUserReady)
                                         Color(0xFF2E7D32)
                                     else MaterialTheme.colorScheme.secondary,
                                     disabledContainerColor =
-                                        MaterialTheme.colorScheme.onSurface.copy(0.12f),
+                                    MaterialTheme.colorScheme.onSurface.copy(0.12f),
                                 ),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .padding(end = 4.dp),
-                                )
+                                if (!isLastMovement) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .padding(end = 4.dp),
+                                    )
+                                }
                                 Text(
-                                    text = if (state.isCurrentUserReady)
-                                        "Menunggu juri lain... (${state.readyCount}/$REQUIRED_JUDGE_COUNT)"
-                                    else "Ready to Next",
+                                    text = when {
+                                        isLastMovement -> "Selesai & Lanjut"
+                                        isCurrentUserReady -> "Menunggu juri lain... (${state.readyCount}/$REQUIRED_JUDGE_COUNT)"
+                                        else -> "Ready to Next"
+                                    },
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
-                        }
-
-                        if (state.isAllMovementsScored && !state.isSubmitted) {
-                            JuriPrimaryButton(
-                                text = "Submit Nilai Final",
-                                onClick = { event(ScoringEvent.OnSubmitClick) },
-                                isLoading = state.isLoading,
-                            )
                         }
 
                         if (state.isSubmitted) {

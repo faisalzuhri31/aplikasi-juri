@@ -9,10 +9,25 @@ data class CabangSelectionUiState(
     val activeCompetitionId: String? = null,
     val currentUserUid: String = "",
     val loadingCabangId: String? = null,
+    val mySubmittedSessions: List<String> = emptyList(),
+    val cabangToRounds: Map<String, List<String>> = emptyMap(),
+    val isBrowsing: Boolean = false,
+    val currentGroupName: String = "",
 ) {
 
     fun isReady(cabangId: String): Boolean {
         return session?.phaseSelections?.get(currentUserUid) == cabangId
+    }
+
+    fun isSubmitted(cabangId: String): Boolean {
+        val roundIds = cabangToRounds[cabangId] ?: return false
+        return roundIds.isNotEmpty() && roundIds.all { mySubmittedSessions.contains(it) }
+    }
+
+    fun isCabangCompleted(cabangId: String): Boolean {
+        val groupName = if (isBrowsing) currentGroupName else session?.activeGroup.orEmpty()
+        if (groupName.isBlank()) return false
+        return session?.completedCabangByGroup?.get(groupName)?.contains(cabangId) == true
     }
 
     fun getReadyCountFor(cabangId: String): Int {
@@ -20,5 +35,5 @@ data class CabangSelectionUiState(
     }
 
     val readyCount: Int
-        get() = session?.phaseSelections?.size ?: 0
+        get() = session?.readyJudges?.size ?: 0
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
@@ -28,74 +29,125 @@ import com.sarah.domain.model.Participant
 internal fun ParticipantSelectionCard(
     participant: Participant,
     isMine: Boolean,
-    isClaimed: Boolean,
+    isDisabled: Boolean,
+    assignedJudge: String?,
+    isSubmitted: Boolean = false,
     onClick: () -> Unit,
 ) {
     val containerColor = when {
-        isMine -> Color(0xFFE8F5E9)
-        isClaimed -> MaterialTheme.colorScheme.surfaceVariant
+        isSubmitted -> Color(0xFFE3F2FD)
+        isMine -> MaterialTheme.colorScheme.secondaryContainer
+        isDisabled -> MaterialTheme.colorScheme.surfaceVariant
         else -> MaterialTheme.colorScheme.surface
     }
 
     Card(
         onClick = onClick,
-        enabled = !isClaimed,
+        enabled = (!isDisabled || isMine) || isSubmitted,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isClaimed) 0.dp else 1.dp),
-        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDisabled && !isMine && !isSubmitted) 0.dp else 1.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (isDisabled && !isMine && !isSubmitted) 0.5f else 1f),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Person,
-                    contentDescription = null,
-                    tint = when {
-                        isMine -> Color(0xFF2E7D32)
-                        isClaimed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(0.4f)
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    modifier = Modifier.size(32.dp),
-                )
-                Column {
-                    Text(
-                        text = participant.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isClaimed && !isMine)
-                            MaterialTheme.colorScheme.onSurface.copy(0.4f)
-                        else MaterialTheme.colorScheme.onSurface,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Person,
+                        contentDescription = null,
+                        tint = when {
+                            isSubmitted -> Color(0xFF1976D2)
+                            isMine -> MaterialTheme.colorScheme.primary
+                            isDisabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            else -> MaterialTheme.colorScheme.primary
+                        },
+                        modifier = Modifier.size(32.dp),
                     )
+                    Column {
+                        Text(
+                            text = participant.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDisabled && !isMine && !isSubmitted)
+                                MaterialTheme.colorScheme.onSurface.copy(0.6f)
+                            else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = participant.group,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (assignedJudge != null) {
                     Text(
-                        text = participant.group,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                            if (isClaimed) 0.4f else 1f
-                        ),
+                        text = "Dipilih oleh: $assignedJudge",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isMine)
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        else
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 44.dp)
                     )
                 }
             }
 
             when {
-                isMine -> Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = "Dipilih",
-                    tint = Color(0xFF2E7D32),
+                isSubmitted -> Text(
+                    text = "Lihat",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFF1976D2),
+                    fontWeight = FontWeight.Bold,
                 )
 
-                isClaimed -> Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = "Sudah dipilih juri lain",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.4f),
-                )
+                isMine -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = "Dipilih",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Dipilih",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                isDisabled -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = "Sudah dipilih juri lain",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Sudah Dipilih",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 else -> Text(
                     text = "Pilih",

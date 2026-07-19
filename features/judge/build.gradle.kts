@@ -77,4 +77,8 @@ dependencies {
 
     // ── Serialized ────────────────────────────────────────
     implementation(libs.kotlinx.serialization)
+
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth.ktx)
 }

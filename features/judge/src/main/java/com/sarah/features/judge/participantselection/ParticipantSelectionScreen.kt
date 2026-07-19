@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,8 +11,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.features.judge.participantselection.section.ParticipantSelectionCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
@@ -61,55 +63,68 @@ fun ParticipantSelectionScreen(
                 ),
             )
 
-            // Assignment progress
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            // ✅ PROGRESS BAR: Berapa juri sudah assign
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Juri telah memilih",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = state.statusMessage,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text(
-                        text = "${state.assignedCount} / 5",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                    LinearProgressIndicator(
+                        progress = { state.assignedCount.toFloat() / REQUIRED_JUDGE_COUNT },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp),
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { state.assignedCount / 5f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                )
             }
 
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(
-                    items = state.participants,
-                    key = { it.id },
-                ) { participant ->
-                    val isMine = state.myParticipantId == participant.id
-                    val isClaimed = participant.id in state.claimedParticipantIds
-
-                    ParticipantSelectionCard(
-                        participant = participant,
-                        isMine = isMine,
-                        isClaimed = isClaimed,
-                        onClick = { event(ParticipantSelectionEvent.OnNavigateToScoring(participant.id)) },
+            if (state.participants.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Belum ada peserta terdaftar",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(
+                        items = state.participants,
+                        key = { it.id },
+                    ) { participant ->
+                        val isCurrentUserSelected = state.getCurrentUserSelectedParticipant(state.currentUserUid) == participant.id
+                        val isDisabled = state.disabledParticipants.contains(participant.id) && !isCurrentUserSelected
+                        val isSubmitted = state.mySubmittedParticipantIds.contains(participant.id)
+
+                        ParticipantSelectionCard(
+                            participant = participant,
+                            isMine = isCurrentUserSelected,
+                            isDisabled = isDisabled,
+                            assignedJudge = state.getJudgeForParticipant(participant.id),
+                            isSubmitted = isSubmitted,
+                            onClick = {
+                                if (state.canSelectParticipant(participant.id, state.currentUserUid)) {
+                                    event(ParticipantSelectionEvent.OnNavigateToScoring(participant.id))
+                                } else {
+                                    event(ParticipantSelectionEvent.ShowError("Peserta sudah dipilih juri lain"))
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

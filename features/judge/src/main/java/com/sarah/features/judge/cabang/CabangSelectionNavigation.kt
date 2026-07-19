@@ -16,7 +16,10 @@ import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object CabangSelectionNavigation : Screen
+data class CabangSelectionNavigation(
+    val isBrowsing: Boolean = false,
+    val groupId: String? = null,
+) : Screen
 
 internal fun NavGraphBuilder.cabangSelectionScreen(navController: NavController) {
     composable<CabangSelectionNavigation> {
@@ -38,8 +41,12 @@ internal fun NavGraphBuilder.cabangSelectionScreen(navController: NavController)
                         is CabangSelectionEffect.ShowSnackbar -> {
                             snackbarHostState.showSnackbar(data = effect.data)
                         }
-                        CabangSelectionEffect.NavigateToSessionSelection ->
-                            navController.navigate(SessionSelectionNavigation)
+                        is CabangSelectionEffect.NavigateToSessionSelection ->
+                            navController.navigate(SessionSelectionNavigation(
+                                isBrowsing = effect.isBrowsing,
+                                groupId = effect.groupId,
+                                cabangId = effect.cabangId
+                            ))
                     }
                 }
             }

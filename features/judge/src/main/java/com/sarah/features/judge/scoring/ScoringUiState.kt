@@ -12,7 +12,9 @@ data class ScoringUiState(
     val currentUserUid: String = "",
     val scoreInputs: Map<String, Int> = emptyMap(),
     val isLoading: Boolean = false,
+    val isInputLoading: Boolean = false,
     val isSubmitted: Boolean = false,
+    val isCurrentMovementSaved: Boolean = false,
 ) {
     val currentMovement: Movement?
         get() = movements.getOrNull(session?.currentMovementIndex ?: 0)
@@ -28,6 +30,9 @@ data class ScoringUiState(
 
     val isCurrentMovementScored: Boolean
         get() = currentMovement?.id?.let { scoreInputs.containsKey(it) } == true
+
+    val isLastMovement: Boolean
+        get() = movements.isNotEmpty() && (session?.currentMovementIndex ?: 0) == movements.size - 1
 
     val isAllMovementsScored: Boolean
         get() = movements.isNotEmpty() &&

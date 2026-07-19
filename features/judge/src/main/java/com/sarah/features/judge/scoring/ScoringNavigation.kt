@@ -10,6 +10,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.sarah.features.judge.cabang.CabangSelectionNavigation
+import com.sarah.features.judge.groupselection.GroupSelectionNavigation
+import com.sarah.features.judge.sessionselection.SessionSelectionNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
@@ -17,6 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ScoringNavigation(
     val participantId: String? = null,
+    val isBrowsing: Boolean = false,
 ) : Screen
 
 internal fun NavGraphBuilder.scoringScreen(navController: NavController) {
@@ -41,6 +45,21 @@ internal fun NavGraphBuilder.scoringScreen(navController: NavController) {
                         }
                         ScoringEffect.NavigateBackToGroupSelection -> navController.navigateUp()
                         ScoringEffect.NavigateBackToSessionSelection -> navController.navigateUp()
+                        is ScoringEffect.NavigateToSessionSelection -> {
+                            navController.navigate(SessionSelectionNavigation(
+                                isBrowsing = effect.isBrowsing,
+                                groupId = effect.groupId
+                            ))
+                        }
+                        is ScoringEffect.NavigateToCabangSelection -> {
+                            navController.navigate(CabangSelectionNavigation(
+                                isBrowsing = effect.isBrowsing,
+                                groupId = effect.groupId
+                            ))
+                        }
+                        is ScoringEffect.NavigateToGroupSelection -> {
+                            navController.navigate(GroupSelectionNavigation(isBrowsing = effect.isBrowsing))
+                        }
                     }
                 }
             }

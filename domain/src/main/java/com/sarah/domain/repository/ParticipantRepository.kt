@@ -33,6 +33,16 @@ interface ParticipantRepository {
         score: Score,
     ): AppResult<String>
 
+    suspend fun saveScoreProgress(
+        competitionId: String,
+        participantId: String,
+        score: Score,
+    ): AppResult<Unit>
+
+    fun observeMySubmittedScores(judgeId: String): Flow<List<Score>>
+
+    fun observeAllScoresForCompetition(competitionId: String): Flow<List<Score>>
+
     fun observeMyScore(
         competitionId: String,
         participantId: String,

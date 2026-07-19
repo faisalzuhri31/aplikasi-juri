@@ -52,6 +52,7 @@ import com.sarah.features.admin.participant.list.ParticipantListNavigation
 import com.sarah.features.admin.participant.list.participantListScreen
 import com.sarah.features.admin.profile.ProfileNavigation
 import com.sarah.features.admin.profile.profileScreen
+import com.sarah.features.admin.statistics.StatisticsNavigation
 import com.sarah.features.admin.statistics.statisticsScreen
 import com.sarah.uikit.ui.component.JuriConfirmationDialog
 import com.sarah.uikit.ui.screen.Screen
@@ -124,7 +125,9 @@ internal fun AdminHost(
     }
 
     val isDashboard = currentDestination?.hierarchy?.any { it.hasRoute(AdminDashboardNavigation::class) } == true
-    val showBottomBar = (currentItem != null) || isDashboard
+    val isStatistics = currentDestination?.hierarchy?.any { it.hasRoute(StatisticsNavigation::class) } == true
+    val showBottomBar = (currentItem != null || isDashboard) && !isStatistics
+    val showTopBar = !isStatistics
 
     val title = when {
         isDashboard -> "Dashboard Admin"
@@ -141,19 +144,21 @@ internal fun AdminHost(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                ),
-            )
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
         },
         bottomBar = {
             if (showBottomBar) {

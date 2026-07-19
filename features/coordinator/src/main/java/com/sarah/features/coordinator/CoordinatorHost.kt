@@ -35,12 +35,15 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.sarah.features.admin.statistics.StatisticsNavigation
+import com.sarah.features.admin.statistics.statisticsScreen
 import com.sarah.features.coordinator.screen.attendance.AttendanceNavigation
 import com.sarah.features.coordinator.screen.attendance.attendanceScreen
 import com.sarah.features.coordinator.screen.profile.CoordinatorProfileNavigation
 import com.sarah.features.coordinator.screen.profile.coordinatorProfileScreen
 import com.sarah.uikit.ui.component.JuriConfirmationDialog
 import com.sarah.uikit.ui.screen.Screen
+import androidx.compose.material.icons.filled.BarChart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +92,11 @@ internal fun CoordinatorHost(
             icon = Icons.Default.Checklist,
         ),
         CoordinatorBottomNavItem(
+            name = "Statistik",
+            route = StatisticsNavigation,
+            icon = Icons.Default.BarChart,
+        ),
+        CoordinatorBottomNavItem(
             name = "Profil",
             route = CoordinatorProfileNavigation,
             icon = Icons.Default.AccountCircle,
@@ -97,6 +105,7 @@ internal fun CoordinatorHost(
 
     val title = when {
         currentDestination?.hierarchy?.any { it.hasRoute(AttendanceNavigation::class) } == true -> "Absensi Peserta"
+        currentDestination?.hierarchy?.any { it.hasRoute(StatisticsNavigation::class) } == true -> "Statistik Nilai"
         currentDestination?.hierarchy?.any { it.hasRoute(CoordinatorProfileNavigation::class) } == true -> "Profil Saya"
         else -> "Koordinator"
     }
@@ -148,6 +157,7 @@ internal fun CoordinatorHost(
             startDestination = AttendanceNavigation,
         ) {
             attendanceScreen()
+            statisticsScreen(navController = navController)
             coordinatorProfileScreen()
         }
     }

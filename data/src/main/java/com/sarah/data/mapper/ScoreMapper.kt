@@ -12,6 +12,9 @@ fun ScoreDto.toDomain(): Score = Score(
     totalError = totalError,
     isSubmitted = isSubmitted,
     submittedAt = submittedAt?.time,
+    groupId = groupId,
+    participantId = participantId,
+    competitionId = competitionId,
 )
 
 fun Score.toDto(): ScoreDto = ScoreDto(
@@ -22,6 +25,9 @@ fun Score.toDto(): ScoreDto = ScoreDto(
     movements = movements,
     totalError = totalError,
     isSubmitted = isSubmitted,
+    groupId = groupId,
+    participantId = participantId,
+    competitionId = competitionId,
 )
 
 fun documentIdFor(judgeId: String, sessionId: String): String = "${judgeId}_$sessionId"

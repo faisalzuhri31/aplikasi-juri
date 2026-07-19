@@ -93,7 +93,7 @@ internal fun JudgeHost(
     val items = listOf(
         JudgeBottomNavItem(
             name = "Dashboard",
-            route = GroupSelectionNavigation,
+            route = GroupSelectionNavigation(),
             icon = Icons.Default.Group,
         ),
         JudgeBottomNavItem(
@@ -165,7 +165,7 @@ internal fun JudgeHost(
         NavHost(
             modifier = Modifier.padding(innerPadding),
             navController = navController,
-            startDestination = GroupSelectionNavigation
+            startDestination = GroupSelectionNavigation()
         ) {
             groupSelectionScreen(navController)
             cabangSelectionScreen(navController)

@@ -53,20 +53,27 @@ class FirebaseSessionDataSource @Inject constructor(
                 val selections = dto.phaseSelections.toMutableMap()
                 selections[judgeUid] = value
 
-                val allAgree = selections.size >= TOTAL_JUDGES && selections.values.distinct().size == 1
-
-                val updates: MutableMap<String, Any> = if (allAgree) {
-                    mutableMapOf(
-                        "phaseSelections" to emptyMap<String, String>(),
-                        "phase" to nextPhase,
-                        "assignedJudges" to emptyMap<String, String>(),
-                        "readyJudges" to emptyList<String>(),
-                    ).also(onAgreed)
-                } else {
-                    mutableMapOf("phaseSelections" to selections)
+                // ✅ PENTING: Track readyJudges
+                val readyList = (dto.readyJudges ?: emptyList()).toMutableList()
+                if (!readyList.contains(judgeUid)) {
+                    readyList.add(judgeUid)
                 }
 
-                transaction.update(ref, updates)
+                val allAgree = readyList.size >= TOTAL_JUDGES && selections.values.distinct().size == 1
+
+                if (allAgree) {
+                    val updates: MutableMap<String, Any> = mutableMapOf(
+                        "phaseSelections" to emptyMap<String, String>(),
+                        "readyJudges" to emptyList<String>(),
+                        "phase" to nextPhase,
+                        "assignedJudges" to emptyMap<String, String>(),
+                    )
+                    onAgreed(updates)
+                    transaction.update(ref, updates)
+                } else {
+                    transaction.update(ref, "phaseSelections.$judgeUid", value)
+                    transaction.update(ref, "readyJudges", readyList)
+                }
             }.await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
@@ -99,14 +106,33 @@ class FirebaseSessionDataSource @Inject constructor(
                 if (assigned.values.contains(participantId) && assigned[judgeUid] != participantId) {
                     throw Exception("Peserta ini sudah dipilih juri lain")
                 }
-                assigned[judgeUid] = participantId
-                val updates = mutableMapOf<String, Any>("assignedJudges" to assigned)
 
-                if (assigned.size >= TOTAL_JUDGES) {
-                    updates["phase"] = "scoring"
-                    updates["readyJudges"] = emptyList<String>()
+                // ✅ Track readyJudges
+                val readyList = (dto.readyJudges ?: emptyList()).toMutableList()
+                if (!readyList.contains(judgeUid)) {
+                    readyList.add(judgeUid)
                 }
-                transaction.update(ref, updates)
+
+                assigned[judgeUid] = participantId
+
+                // ✅ PENTING: allAssigned true jika SEMUA juri sudah memilih (masing-masing 1 peserta berbeda)
+                val allAssigned = assigned.size >= TOTAL_JUDGES
+
+                if (allAssigned) {
+                    val updates = mutableMapOf(
+                        "phase" to "scoring",
+                        "readyJudges" to emptyList<String>(),
+                    )
+                    // PENTING: Jangan reset assignedJudges di sini agar juri tahu peserta mana yang sedang dinilai
+                    // assignedJudges akan di-reset saat cascade di completeAndCascade
+                    transaction.update(ref, updates)
+                    transaction.update(ref, "assignedJudges.$judgeUid", participantId)
+                } else {
+                    // Hanya update entry juri ini (dot-notation)
+                    transaction.update(ref, "assignedJudges.$judgeUid", participantId)
+                    // Update readyJudges untuk tracking counter UI
+                    transaction.update(ref, "readyJudges", readyList)
+                }
             }.await()
             AppResult.Success(Unit)
         } catch (e: Exception) {

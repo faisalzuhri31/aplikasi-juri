@@ -3,7 +3,7 @@ package com.sarah.features.admin.statistics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
-import com.sarah.domain.usecase.ObserveResultsUseCase
+import com.sarah.domain.usecase.ObserveCompetitionStatisticsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
@@ -26,14 +26,14 @@ import javax.inject.Inject
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
-    observeResults: ObserveResultsUseCase,
+    observeCompetitionStatistics: ObserveCompetitionStatisticsUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StatisticsUiState())
     val state: StateFlow<StatisticsUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<StatisticsEffect>(
-        replay = 1,
+        replay = 0,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
@@ -42,19 +42,10 @@ class StatisticsViewModel @Inject constructor(
     init {
         observeActiveCompetition()
             .filterNotNull()
-            .flatMapLatest { competition -> observeResults(competition.id) }
+            .flatMapLatest { competition -> observeCompetitionStatistics(competition.id) }
             .distinctUntilChanged()
-            .onEach { results ->
-                val rankedResults = results
-                    .groupBy { it.participant.group }
-                    .flatMap { (_, groupResults) ->
-                        groupResults
-                            .sortedBy { it.finalScore }
-                            .mapIndexed { index, result ->
-                                result.copy(rankInGroup = index + 1)
-                            }
-                    }
-                _state.update { it.copy(results = rankedResults, isLoading = false) }
+            .onEach { stats ->
+                _state.update { it.copy(stats = stats, isLoading = false) }
             }
             .catch { }
             .launchIn(viewModelScope)
@@ -64,11 +55,16 @@ class StatisticsViewModel @Inject constructor(
         when (event) {
             is StatisticsEvent.OnGroupFilterSelect -> onGroupFilterSelect(event.group)
             StatisticsEvent.OnNavigateBack -> onNavigateBack()
+            is StatisticsEvent.OnCabangFilterSelect -> onCabangFilterSelect(event.cabangId)
         }
     }
 
     fun onGroupFilterSelect(group: String?) {
         _state.update { it.copy(selectedGroup = group) }
+    }
+
+    fun onCabangFilterSelect(cabangId: String?) {
+        _state.update { it.copy(selectedCabangId = cabangId) }
     }
 
     fun onNavigateBack() {

@@ -16,7 +16,9 @@ import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object GroupSelectionNavigation : Screen
+data class GroupSelectionNavigation(
+    val isBrowsing: Boolean = false
+) : Screen
 
 internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) {
     composable<GroupSelectionNavigation> {
@@ -39,9 +41,12 @@ internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) 
                             snackbarHostState.showSnackbar(data = effect.snackbar)
                         }
                         GroupSelectionEffect.NavigateToParticipantSelection ->
-                            navController.navigate(CabangSelectionNavigation)
-                        GroupSelectionEffect.NavigateToSessionSelection ->
-                            navController.navigate(CabangSelectionNavigation)
+                            navController.navigate(CabangSelectionNavigation())
+                        is GroupSelectionEffect.NavigateToSessionSelection ->
+                            navController.navigate(CabangSelectionNavigation(
+                                isBrowsing = effect.isBrowsing,
+                                groupId = effect.groupId
+                            ))
 
                     }
                 }

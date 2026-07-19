@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object StatisticsNavigation : Screen
 
-internal fun NavGraphBuilder.statisticsScreen(navController: NavController) {
+fun NavGraphBuilder.statisticsScreen(navController: NavController) {
     composable<StatisticsNavigation> {
         val lifecycleOwner = LocalLifecycleOwner.current
         val viewModel: StatisticsViewModel = hiltViewModel()
@@ -32,7 +32,9 @@ internal fun NavGraphBuilder.statisticsScreen(navController: NavController) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
                 viewModel.effect.collect { effect ->
                     when (effect) {
-                        StatisticsEffect.NavigateBack -> navController.popBackStack()
+                        StatisticsEffect.NavigateBack -> {
+                            navController.popBackStack()
+                        }
                     }
                 }
             }

@@ -45,9 +45,9 @@ internal fun NavGraphBuilder.adminDashboardScreen(navController: NavController) 
                         AdminDashboardEffect.NavigateToMovementList -> navController.navigate(
                             MovementListNavigation
                         )
-                        AdminDashboardEffect.NavigateToStatistics -> navController.navigate(
-                            StatisticsNavigation
-                        )
+                        AdminDashboardEffect.NavigateToStatistics -> {
+                            navController.navigate(StatisticsNavigation)
+                        }
                         AdminDashboardEffect.NavigateToSessionList -> navController.navigate(
                             CabangListNavigation
                         )

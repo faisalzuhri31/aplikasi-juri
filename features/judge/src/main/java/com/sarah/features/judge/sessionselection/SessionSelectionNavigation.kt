@@ -16,7 +16,11 @@ import com.sarah.uikit.ui.screen.Screen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object SessionSelectionNavigation : Screen
+data class SessionSelectionNavigation(
+    val isBrowsing: Boolean = false,
+    val groupId: String? = null,
+    val cabangId: String? = null,
+) : Screen
 
 internal fun NavGraphBuilder.sessionSelectionScreen(navController: NavController) {
     composable<SessionSelectionNavigation> {
@@ -38,8 +42,12 @@ internal fun NavGraphBuilder.sessionSelectionScreen(navController: NavController
                         is SessionSelectionEffect.ShowSnackbar -> {
                             snackbarHostState.showSnackbar(data = effect.snackbar)
                         }
-                        SessionSelectionEffect.NavigateToGroupSelection ->
-                            navController.navigate(ParticipantSelectionNavigation)
+                        is SessionSelectionEffect.NavigateToParticipantSelection ->
+                            navController.navigate(ParticipantSelectionNavigation(
+                                isBrowsing = effect.isBrowsing,
+                                groupId = effect.groupId,
+                                roundId = effect.roundId
+                            ))
                     }
                 }
             }

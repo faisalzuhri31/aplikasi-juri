@@ -35,7 +35,7 @@ class AdminDashboardViewModel @Inject constructor(
     val state: StateFlow<AdminDashboardUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<AdminDashboardEffect>(
-        replay = 1,
+        replay = 0,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )

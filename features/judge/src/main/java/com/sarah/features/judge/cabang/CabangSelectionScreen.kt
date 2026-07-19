@@ -55,12 +55,23 @@ fun CabangSelectionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.cabangList) { cabang ->
+                        val isCompleted = state.isCabangCompleted(cabang.id)
                         CabangCard(
                             cabang = cabang,
                             isCurrentUserReady = state.isReady(cabang.id),
+                            isSubmitted = state.isSubmitted(cabang.id),
+                            isCompleted = isCompleted,
                             readyCount = state.getReadyCountFor(cabang.id),
                             isLoading = state.loadingCabangId == cabang.id,
-                            onReadyClick = { event(CabangSelectionEvent.OnReadyClick(cabang.id)) },
+                            onReadyClick = { 
+                                if (isCompleted) {
+                                    event(CabangSelectionEvent.ShowError("Cabang ini sudah selesai dinilai untuk kelompok ini"))
+                                } else if (state.isSubmitted(cabang.id)) {
+                                    event(CabangSelectionEvent.OnCabangClick(cabang.id))
+                                } else {
+                                    event(CabangSelectionEvent.OnReadyClick(cabang.id))
+                                }
+                            },
                         )
                     }
                 }

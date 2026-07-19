@@ -1,11 +1,14 @@
 package com.sarah.features.judge.sessionselection
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
+import com.sarah.domain.usecase.ObserveMyScoresUseCase
 import com.sarah.domain.usecase.ObserveRoundsUseCase
 import com.sarah.domain.usecase.ObserveSessionUseCase
 import com.sarah.domain.usecase.SetSessionReadyUseCase
@@ -36,9 +39,11 @@ import javax.inject.Inject
 class SessionSelectionViewModel @Inject constructor(
     private val setSessionReady: SetSessionReadyUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
+    private val observeMyScores: ObserveMyScoresUseCase,
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
     observeRounds: ObserveRoundsUseCase,
     observeSession: ObserveSessionUseCase,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionSelectionUiState())
@@ -47,12 +52,35 @@ class SessionSelectionViewModel @Inject constructor(
     private val _effect = MutableSharedFlow<SessionSelectionEffect>(
         replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    val effect get() = _effect.asSharedFlow()
+    val effect = _effect.asSharedFlow()
 
     init {
+        val nav = savedStateHandle.toRoute<SessionSelectionNavigation>()
+        _state.update { 
+            it.copy(
+                isBrowsing = nav.isBrowsing,
+                currentGroupName = nav.groupId.orEmpty(),
+                currentCabangId = nav.cabangId.orEmpty()
+            ) 
+        }
+
         viewModelScope.launch {
             val user = getCurrentUser()
-            _state.update { it.copy(currentUserUid = user?.uid ?: "") }
+            val uid = user?.uid ?: ""
+            _state.update { it.copy(currentUserUid = uid) }
+            
+            if (uid.isNotBlank()) {
+                observeMyScores(uid)
+                    .onEach { scores -> 
+                        val filteredScores = if (nav.isBrowsing && nav.groupId != null) {
+                            scores.filter { it.groupId == nav.groupId }
+                        } else {
+                            scores
+                        }
+                        _state.update { it.copy(mySubmittedSessions = filteredScores.map { s -> s.sessionId }) }
+                    }
+                    .launchIn(viewModelScope)
+            }
         }
 
         observeActiveCompetition()
@@ -91,10 +119,10 @@ class SessionSelectionViewModel @Inject constructor(
             .distinctUntilChanged()
             .onEach { session ->
                 _state.update { it.copy(session = session) }
-                if (session.phase == SessionPhase.PARTICIPANT_SELECTION ||
-                    session.phase == SessionPhase.SCORING
+                if (!_state.value.isBrowsing && (session.phase == SessionPhase.PARTICIPANT_SELECTION ||
+                    session.phase == SessionPhase.SCORING)
                 ) {
-                    _effect.emit(SessionSelectionEffect.NavigateToGroupSelection)
+                    _effect.emit(SessionSelectionEffect.NavigateToParticipantSelection(isBrowsing = false))
                 }
             }
             .catch { }
@@ -104,6 +132,20 @@ class SessionSelectionViewModel @Inject constructor(
     fun onEvent(event: SessionSelectionEvent) {
         when (event) {
             is SessionSelectionEvent.OnReadyClick -> onReadyClick(event.sessionId)
+            is SessionSelectionEvent.OnSessionClick -> {
+                viewModelScope.launch {
+                    val nav = savedStateHandle.toRoute<SessionSelectionNavigation>()
+                    _effect.emit(SessionSelectionEffect.NavigateToParticipantSelection(
+                        groupId = nav.groupId,
+                        roundId = event.sessionId
+                    ))
+                }
+            }
+            is SessionSelectionEvent.ShowError -> {
+                viewModelScope.launch {
+                    _effect.emit(SessionSelectionEffect.ShowSnackbar(SnackbarData(event.message, SnackbarType.ERROR)))
+                }
+            }
         }
     }
 
@@ -112,11 +154,13 @@ class SessionSelectionViewModel @Inject constructor(
         val judgeUid = _state.value.currentUserUid
         if (judgeUid.isBlank() || _state.value.isReady(sessionId)) return
 
-        _state.update { it.copy(loadingSessionId = sessionId) }
+        _state.update { it.copy(loadingSessionId = sessionId, isBrowsing = false) }
 
         viewModelScope.launch {
             when (val result = setSessionReady(competitionId, judgeUid, sessionId)) {
-                is AppResult.Success -> _state.update { it.copy(loadingSessionId = null) }
+                is AppResult.Success -> {
+                    _state.update { it.copy(loadingSessionId = null) }
+                }
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(loadingSessionId = null) }
                     _effect.emit(SessionSelectionEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))

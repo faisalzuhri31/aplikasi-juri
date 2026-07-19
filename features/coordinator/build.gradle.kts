@@ -44,6 +44,7 @@ dependencies {
     implementation(project(":uikit"))
     implementation(project(":domain"))
     implementation(project(":navigation"))
+    implementation(project(":features:admin"))
 
     // Dagger Hilt
     implementation(libs.hilt.android)
