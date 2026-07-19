@@ -40,7 +40,7 @@ class CabangListViewModel @Inject constructor(
     val state: StateFlow<CabangListUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<CabangListEffect>(
-        replay = 0, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     val effect get() = _effect.asSharedFlow()
 

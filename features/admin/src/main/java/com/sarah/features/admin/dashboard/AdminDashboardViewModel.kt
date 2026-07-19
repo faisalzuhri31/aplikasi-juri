@@ -2,6 +2,7 @@ package com.sarah.features.admin.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveJudgesUseCase
 import com.sarah.domain.usecase.ObserveParticipantsUseCase
@@ -34,7 +35,7 @@ class AdminDashboardViewModel @Inject constructor(
     val state: StateFlow<AdminDashboardUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<AdminDashboardEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
@@ -56,7 +57,7 @@ class AdminDashboardViewModel @Inject constructor(
                     it.copy(
                         participantCount = participants.size,
                         presentCount = participants.count { p -> p.isPresent },
-                        scoredCount = participants.count { p -> p.scoredJudgeCount >= 5 },
+                        scoredCount = participants.count { p -> p.scoredJudgeCount >= REQUIRED_JUDGE_COUNT },
                     )
                 }
             }

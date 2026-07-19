@@ -35,7 +35,7 @@ class JudgeFormViewModel @Inject constructor(
     val state: StateFlow<JudgeFormUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<JudgeFormEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )

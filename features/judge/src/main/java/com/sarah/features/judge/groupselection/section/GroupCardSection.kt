@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 
 @Composable
 internal fun GroupCard(
@@ -83,7 +84,7 @@ internal fun GroupCard(
                         .padding(end = 4.dp),
                 )
                 Text(
-                    text = if (isCurrentUserReady) "Siap ($readyCount/5)" else "Ready ($readyCount/5)",
+                    text = if (isCurrentUserReady) "Siap ($readyCount/$REQUIRED_JUDGE_COUNT)" else "Ready ($readyCount/$REQUIRED_JUDGE_COUNT)",
                     color = Color.White,
                 )
             }

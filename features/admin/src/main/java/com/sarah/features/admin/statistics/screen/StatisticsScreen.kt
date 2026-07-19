@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.model.ParticipantResult
 import com.sarah.features.admin.statistics.StatisticsEvent
 import com.sarah.features.admin.statistics.StatisticsUiState
@@ -344,7 +345,7 @@ private fun LeaderboardCard(result: ParticipantResult) {
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "${result.participant.scoredJudgeCount}/5 juri",
+                        text = "${result.participant.scoredJudgeCount}/$REQUIRED_JUDGE_COUNT juri",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

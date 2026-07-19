@@ -39,7 +39,7 @@ class AttendanceViewModel @Inject constructor(
     val state: StateFlow<AttendanceUiState> = _state.asStateFlow()
 
     val effect = MutableSharedFlow<AttendanceEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )

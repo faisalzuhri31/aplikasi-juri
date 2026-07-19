@@ -34,7 +34,7 @@ class ParticipantListViewModel @Inject constructor(
     val state: StateFlow<ParticipantListUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<ParticipantListEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )

@@ -42,7 +42,7 @@ class ParticipantSelectionViewModel @Inject constructor(
     val state: StateFlow<ParticipantSelectionUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<ParticipantSelectionEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )

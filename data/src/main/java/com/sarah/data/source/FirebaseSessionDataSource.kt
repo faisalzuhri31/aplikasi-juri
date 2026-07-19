@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.sarah.data.mapper.toDomain
 import com.sarah.data.model.SessionDto
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.model.Session
 import com.sarah.domain.result.AppResult
 import kotlinx.coroutines.channels.awaitClose
@@ -16,7 +17,7 @@ import javax.inject.Singleton
 private const val COLLECTION_COMPETITIONS = "competitions"
 private const val COLLECTION_SESSION = "session"
 private const val SESSION_DOC = "current"
-private const val TOTAL_JUDGES = 5
+private const val TOTAL_JUDGES = REQUIRED_JUDGE_COUNT
 
 @Singleton
 class FirebaseSessionDataSource @Inject constructor(

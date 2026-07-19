@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.model.Score
 import com.sarah.domain.result.AppResult
@@ -62,7 +63,7 @@ class ScoringViewModel @Inject constructor(
     val state: StateFlow<ScoringUiState> = _state.asStateFlow()
 
     val effect = MutableSharedFlow<ScoringEffect>(
-        replay = 0, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
+        replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
     private var activeCompetitionId: String? = null
@@ -168,7 +169,7 @@ class ScoringViewModel @Inject constructor(
                     effect.emit(ScoringEffect.NavigateBackToGroupSelection)
                 }
 
-                if (session.readyJudges.size >= 5 && session.phase == SessionPhase.SCORING) {
+                if (session.readyJudges.size >= REQUIRED_JUDGE_COUNT && session.phase == SessionPhase.SCORING) {
                     handleAllReady()
                 }
             }

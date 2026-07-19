@@ -28,7 +28,7 @@ class JudgeListViewModel @Inject constructor(
     val state: StateFlow<JudgeListUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<JudgeListEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )

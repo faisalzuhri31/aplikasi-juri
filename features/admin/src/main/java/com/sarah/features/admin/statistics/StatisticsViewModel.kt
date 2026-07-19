@@ -33,7 +33,7 @@ class StatisticsViewModel @Inject constructor(
     val state: StateFlow<StatisticsUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<StatisticsEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )

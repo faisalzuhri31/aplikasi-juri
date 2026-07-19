@@ -28,7 +28,7 @@ class LoginViewModel @Inject constructor(
     val state get() = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<LoginEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )

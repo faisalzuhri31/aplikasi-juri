@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sarah.features.judge.scoring.section.CurrentMovementCard
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.features.judge.scoring.section.ReadyProgressBar
 import com.sarah.features.judge.scoring.section.TotalErrorCard
 import com.sarah.uikit.ui.component.JuriPrimaryButton
@@ -72,7 +73,7 @@ fun ScoringScreen(
 
             ReadyProgressBar(
                 readyCount = state.readyCount,
-                total = 5,
+                total = REQUIRED_JUDGE_COUNT,
             )
 
             LazyColumn(
@@ -126,7 +127,7 @@ fun ScoringScreen(
                                 )
                                 Text(
                                     text = if (state.isCurrentUserReady)
-                                        "Menunggu juri lain... (${state.readyCount}/5)"
+                                        "Menunggu juri lain... (${state.readyCount}/$REQUIRED_JUDGE_COUNT)"
                                     else "Ready to Next",
                                     fontWeight = FontWeight.SemiBold,
                                 )

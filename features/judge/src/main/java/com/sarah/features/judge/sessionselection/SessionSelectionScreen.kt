@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.features.judge.groupselection.section.ReadyProgressBar
 import com.sarah.features.judge.sessionselection.section.SessionCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
@@ -34,7 +35,7 @@ fun SessionSelectionScreen(
         ) {
             ReadyProgressBar(
                 readyCount = state.readyCount,
-                total = 5,
+                total = REQUIRED_JUDGE_COUNT,
             )
 
             if (state.sessions.isEmpty()) {

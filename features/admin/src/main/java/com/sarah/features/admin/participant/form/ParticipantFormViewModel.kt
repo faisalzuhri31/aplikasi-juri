@@ -29,7 +29,7 @@ class ParticipantFormViewModel @Inject constructor(
     val state: StateFlow<ParticipantFormUiState> = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<ParticipantFormEffect>(
-        replay = 0,
+        replay = 1,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
