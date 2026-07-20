@@ -19,7 +19,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ScoringNavigation(
-    val participantId: String? = null,
+    val participantId: String,
+    val roundId: String,
+    val cabangId: String,
+    val groupId: String,
     val isBrowsing: Boolean = false,
 ) : Screen
 

@@ -100,7 +100,14 @@ class ParticipantSelectionViewModel @Inject constructor(
                     if (!_state.value.isBrowsing && session.phase == SessionPhase.SCORING) {
                         val myParticipantId = session.assignedJudges[_state.value.currentUserUid]
                         if (myParticipantId != null) {
-                            _effect.emit(ParticipantSelectionEffect.NavigateToScoring(myParticipantId))
+                            _effect.emit(
+                                ParticipantSelectionEffect.NavigateToScoring(
+                                    participantId = myParticipantId,
+                                    roundId = session.activeJudgingSessionId,
+                                    cabangId = session.activeCabangId,
+                                    groupId = session.activeGroup
+                                )
+                            )
                         }
                     }
 
@@ -150,7 +157,15 @@ class ParticipantSelectionViewModel @Inject constructor(
         if (state.getCurrentUserSelectedParticipant(judgeUid) == participantId) {
             // Jika sudah dipilih juri ini, langsung ke scoring
             viewModelScope.launch {
-                _effect.emit(ParticipantSelectionEffect.NavigateToScoring(participantId))
+                val session = state.session ?: return@launch
+                _effect.emit(
+                    ParticipantSelectionEffect.NavigateToScoring(
+                        participantId = participantId,
+                        roundId = session.activeJudgingSessionId,
+                        cabangId = session.activeCabangId,
+                        groupId = session.activeGroup
+                    )
+                )
             }
             return
         }

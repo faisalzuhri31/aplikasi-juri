@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -68,18 +67,23 @@ class ScoringViewModel @Inject constructor(
     val state: StateFlow<ScoringUiState> = _state.asStateFlow()
 
     val effect = MutableSharedFlow<ScoringEffect>(
-        replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
+
+    private val navParams = savedStateHandle.toRoute<ScoringNavigation>()
+    private val participantId = navParams.participantId
+    private val roundId = navParams.roundId
+    private val cabangId = navParams.cabangId
+    private val groupId = navParams.groupId
 
     private var activeCompetitionId: String? = null
     private var allParticipants: List<Participant> = emptyList()
-    private var allGroups: List<String> = emptyList()
     private var allCabangIds: List<String> = emptyList()
     private var allRoundIdsInCabang: List<String> = emptyList()
     private var cabangToRoundIds: Map<String, List<String>> = emptyMap()
     private var mySubmittedScores: List<Score> = emptyList()
-    private val participantId: String = savedStateHandle
-        .toRoute<ScoringNavigation>().participantId.orEmpty()
 
     init {
         viewModelScope.launch {
@@ -95,13 +99,7 @@ class ScoringViewModel @Inject constructor(
             observeActiveCompetition()
                 .filterNotNull()
                 .flatMapLatest { competition ->
-                    observeSession(competition.id).filterNotNull()
-                        .map { session -> competition.id to session.activeJudgingSessionId }
-                }
-                .distinctUntilChanged()
-                .filter { (_, sessionId) -> sessionId.isNotBlank() }
-                .flatMapLatest { (competitionId, sessionId) ->
-                    observeMyScore(competitionId, participantId, uid, sessionId)
+                    observeMyScore(competition.id, participantId, uid, roundId)
                 }
                 .onEach { existingScore ->
                     if (existingScore?.isSubmitted == true) {
@@ -121,13 +119,7 @@ class ScoringViewModel @Inject constructor(
             .onEach { competition -> activeCompetitionId = competition?.id }
             .filterNotNull()
             .flatMapLatest { competition ->
-                observeSession(competition.id).filterNotNull()
-                    .map { session -> Triple(competition.id, session.activeCabangId, session.activeJudgingSessionId) }
-            }
-            .distinctUntilChanged()
-            .filter { (_, cabangId, roundId) -> cabangId.isNotBlank() && roundId.isNotBlank() }
-            .flatMapLatest { (competitionId, cabangId, roundId) ->
-                observeMovements(competitionId, cabangId, roundId)
+                observeMovements(competition.id, cabangId, roundId)
             }
             .distinctUntilChanged()
             .onEach { movements -> _state.update { it.copy(movements = movements) } }
@@ -139,11 +131,11 @@ class ScoringViewModel @Inject constructor(
             .flatMapLatest { competition -> observeCabang(competition.id).map { competition.id to it } }
             .onEach { (competitionId, cabangList) ->
                 allCabangIds = cabangList.map { it.id }
-                cabangList.forEach { cabang ->
-                    observeRounds(competitionId, cabang.id)
+                cabangList.forEach { cabangItem ->
+                    observeRounds(competitionId, cabangItem.id)
                         .onEach { rounds ->
                             val newMap = cabangToRoundIds.toMutableMap()
-                            newMap[cabang.id] = rounds.map { it.id }
+                            newMap[cabangItem.id] = rounds.map { it.id }
                             cabangToRoundIds = newMap
                         }.launchIn(viewModelScope)
                 }
@@ -153,13 +145,7 @@ class ScoringViewModel @Inject constructor(
 
         observeActiveCompetition()
             .filterNotNull()
-            .flatMapLatest { competition ->
-                observeSession(competition.id).filterNotNull()
-                    .map { session -> competition.id to session.activeCabangId }
-            }
-            .distinctUntilChanged()
-            .filter { (_, cabangId) -> cabangId.isNotBlank() }
-            .flatMapLatest { (competitionId, cabangId) -> observeRounds(competitionId, cabangId) }
+            .flatMapLatest { (competitionId) -> observeRounds(competitionId, cabangId) }
             .onEach { roundList -> allRoundIdsInCabang = roundList.map { it.id } }
             .catch { }
             .launchIn(viewModelScope)
@@ -170,7 +156,6 @@ class ScoringViewModel @Inject constructor(
             .distinctUntilChanged()
             .onEach { participants ->
                 allParticipants = participants
-                allGroups = participants.map { it.group.trim() }.filter { it.isNotEmpty() }.distinct()
                 val participant = participants.find { it.id == participantId }
                 _state.update { it.copy(participant = participant) }
             }
@@ -183,13 +168,16 @@ class ScoringViewModel @Inject constructor(
             .filterNotNull()
             .onEach { session ->
                 val prevMovementIndex = _state.value.session?.currentMovementIndex
-                if (prevMovementIndex != null && prevMovementIndex != session.currentMovementIndex) {
+                if (prevMovementIndex != null && (prevMovementIndex != session.currentMovementIndex)) {
                     _state.update { it.copy(isCurrentMovementSaved = false) }
                 }
 
                 _state.update { it.copy(session = session) }
 
-                if (session.readyJudges.size >= REQUIRED_JUDGE_COUNT && session.phase == SessionPhase.SCORING) {
+                if (session.readyJudges.size >= REQUIRED_JUDGE_COUNT && 
+                    session.phase == SessionPhase.SCORING &&
+                    session.activeJudgingSessionId == roundId // Only advance if we are in the active round
+                ) {
                     handleAllReady()
                 }
             }
@@ -223,14 +211,10 @@ class ScoringViewModel @Inject constructor(
         val state = _state.value
         if (state.isSubmitted || state.isInputLoading || participantId.isBlank()) return
 
-        // TODO: remove debug log
-        android.util.Log.d("FLOW_DEBUG", "Input Nilai diklik. movementId=$movementId, value=$value, uid=${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid}")
-
         _state.update { it.copy(isInputLoading = true) }
 
         viewModelScope.launch {
             val user = getCurrentUser() ?: return@launch
-            val sessionId = state.session?.activeJudgingSessionId.orEmpty()
             
             val newInputs = state.scoreInputs.toMutableMap()
             newInputs[movementId] = value
@@ -240,18 +224,16 @@ class ScoringViewModel @Inject constructor(
                 judgeId = user.uid,
                 judgeName = user.displayName,
                 judgeNumber = user.judgeNumber,
-                sessionId = sessionId,
+                sessionId = roundId,
                 movements = newInputs,
                 totalError = totalError,
                 isSubmitted = false,
                 submittedAt = null,
-                groupId = state.session?.activeGroup.orEmpty(),
+                groupId = groupId,
                 participantId = participantId,
                 competitionId = competitionId,
             )
             val result = saveScoreProgress(competitionId, participantId, score)
-            // TODO: remove debug log
-            android.util.Log.d("FLOW_DEBUG", "SaveScoreProgress result: $result")
 
             when (result) {
                 is AppResult.Success -> {
@@ -278,9 +260,8 @@ class ScoringViewModel @Inject constructor(
         val competitionId = activeCompetitionId ?: return
         val state = _state.value
         val user = state.currentUserUid
-        val session = state.session ?: return
-        val sessionId = session.activeJudgingSessionId
-        if (state.isLoading || state.isSubmitted || participantId.isBlank() || sessionId.isBlank()) return
+        
+        if (state.isLoading || state.isSubmitted) return
 
         _state.update { it.copy(isLoading = true) }
 
@@ -290,63 +271,39 @@ class ScoringViewModel @Inject constructor(
                 judgeId = user,
                 judgeName = currentUser.displayName,
                 judgeNumber = currentUser.judgeNumber,
-                sessionId = sessionId,
+                sessionId = roundId,
                 movements = state.scoreInputs,
                 totalError = state.totalError,
                 isSubmitted = true,
                 submittedAt = System.currentTimeMillis(),
-                groupId = state.session?.activeGroup.orEmpty(),
+                groupId = groupId,
                 participantId = participantId,
                 competitionId = competitionId,
             )
 
-            // 4a. Set Score.isSubmitted = true
             when (val result = submitScore(competitionId, participantId, score)) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isLoading = false, isSubmitted = true) }
-
-                    // 4b. Defensive check: Masih ada peserta belum diklaim?
-                    val activeGroup = session.activeGroup
-                    val allClaimed = allParticipants
-                        .filter { it.group == activeGroup }
-                        .all { p -> session.assignedJudges.values.contains(p.id) }
-
-                    if (!allClaimed) {
-                        effect.emit(
-                            ScoringEffect.ShowSnackbar(
-                                SnackbarData(
-                                    "Warning: Masih ada peserta belum diklaim!",
-                                    SnackbarType.ERROR
-                                )
-                            )
-                        )
-                        return@launch
-                    }
-
-                    // Trigger global phase advance (idempotent)
                     completeAndCascadeUseCase(
-                        competitionId, activeGroup, session.activeCabangId, sessionId,
+                        competitionId, groupId, cabangId, roundId,
                         allRoundIdsInCabang, allCabangIds,
                     )
 
-                    // 4c. Individual navigation
-                    val currentRoundId = sessionId
                     val roundsLeftInCabang = allRoundIdsInCabang.filter { id ->
-                        id != currentRoundId && !mySubmittedScores.any { it.sessionId == id }
+                        id != roundId && !mySubmittedScores.any { it.sessionId == id }
                     }
 
                     if (roundsLeftInCabang.isNotEmpty()) {
                         effect.emit(
                             ScoringEffect.NavigateToSessionSelection(
                                 isBrowsing = true,
-                                groupId = activeGroup
+                                groupId = groupId
                             )
                         )
                     } else {
-                        // All sessions in branch done
-                        val otherCabangWithRoundsLeft = cabangToRoundIds.filter { (cabangId, roundIds) ->
-                            cabangId != session.activeCabangId && roundIds.any { rid ->
-                                !mySubmittedScores.any { it.sessionId == rid && it.groupId == activeGroup }
+                        val otherCabangWithRoundsLeft = cabangToRoundIds.filter { (cId, rIds) ->
+                            cId != cabangId && rIds.any { rid ->
+                                !mySubmittedScores.any { it.sessionId == rid && it.groupId == groupId }
                             }
                         }
 
@@ -354,7 +311,7 @@ class ScoringViewModel @Inject constructor(
                             effect.emit(
                                 ScoringEffect.NavigateToCabangSelection(
                                     isBrowsing = true,
-                                    groupId = activeGroup
+                                    groupId = groupId
                                 )
                             )
                         } else {
@@ -386,6 +343,5 @@ class ScoringViewModel @Inject constructor(
                 nextMovement(competitionId, nextMov.id, nextIndex)
             }
         }
-        // completeAndCascade dipindahkan ke onNextStepClick (gerakan terakhir)
     }
 }

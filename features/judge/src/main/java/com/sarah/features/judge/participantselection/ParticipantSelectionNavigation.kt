@@ -43,7 +43,14 @@ internal fun NavGraphBuilder.participantSelectionScreen(navController: NavContro
                             snackbarHostState.showSnackbar(data = effect.snackbar)
                         }
                         is ParticipantSelectionEffect.NavigateToScoring ->
-                            navController.navigate(ScoringNavigation(effect.participantId))
+                            navController.navigate(
+                                ScoringNavigation(
+                                    participantId = effect.participantId,
+                                    roundId = effect.roundId,
+                                    cabangId = effect.cabangId,
+                                    groupId = effect.groupId
+                                )
+                            )
                         ParticipantSelectionEffect.NavigateBack ->
                             navController.popBackStack()
 
