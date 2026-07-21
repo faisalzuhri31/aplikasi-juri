@@ -17,13 +17,21 @@ class CalculateStatisticsUseCase @Inject constructor() {
             val rounds = roundsByCabang[cabang.id] ?: emptyList()
             
             val participantResults = participants.map { participant ->
+                println("STATS_CALC: Calculating for ${participant.name} in Branch ${cabang.name}...")
+                
                 val roundResults = rounds.map { round ->
                     val judgeScores = allScores.filter { 
-                        it.participantId == participant.id && it.sessionId == round.id && it.isSubmitted 
+                        it.participantId.trim() == participant.id.trim() && 
+                        it.sessionId.trim() == round.id.trim()
                     }
                     
                     val errors = judgeScores.map { it.totalError }
-                    val score = calculateRoundScore(errors)
+                    println("STATS_CALC:   Round=${round.name}, found ${judgeScores.size} scores: $errors")
+                    
+                    val avgError = calculateAverageError(errors)
+                    val score = if (errors.isEmpty()) 0.0 else (16.0 - avgError).coerceAtLeast(0.0)
+                    
+                    println("STATS_CALC:   Formula: 16 - $avgError = $score")
                     
                     RoundResult(
                         roundId = round.id,
@@ -33,7 +41,11 @@ class CalculateStatisticsUseCase @Inject constructor() {
                     )
                 }
                 
-                val branchTotalScore = roundResults.sumOf { it.score }
+                val totalAvgError = roundResults.sumOf { if (it.judgeErrors.isEmpty()) 0.0 else calculateAverageError(it.judgeErrors) }
+                val hasAnyScores = roundResults.any { it.judgeErrors.isNotEmpty() }
+                val branchTotalScore = if (hasAnyScores) (16.0 - totalAvgError).coerceAtLeast(0.0) else 0.0
+                
+                println("STATS_CALC:   Final Branch Score for ${participant.name}: $branchTotalScore")
                 
                 participant to (branchTotalScore to roundResults)
             }
@@ -80,10 +92,15 @@ class CalculateStatisticsUseCase @Inject constructor() {
             }
         )
         
+        println("STATS_CALC: Final UI scores (All-Around):")
+        allAroundStats.results.forEach { item ->
+            println("STATS_CALC:   ${item.participant.name}: ${item.totalScore}")
+        }
+        
         return CompetitionStatistics(branchStats, allAroundStats)
     }
 
-    private fun calculateRoundScore(errors: List<Int>): Double {
+    private fun calculateAverageError(errors: List<Int>): Double {
         if (errors.isEmpty()) return 0.0
         
         val sorted = errors.sorted()
@@ -93,8 +110,7 @@ class CalculateStatisticsUseCase @Inject constructor() {
             sorted
         }
         
-        val avgError = trimmed.average()
-        return (16.0 - avgError).coerceAtLeast(0.0)
+        return trimmed.average()
     }
 
     private fun assignRanks(results: List<Pair<Participant, Double>>): List<Triple<Participant, Double, Int>> {

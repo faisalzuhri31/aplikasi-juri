@@ -19,6 +19,13 @@ class ObserveCompetitionStatisticsUseCase @Inject constructor(
         val allScoresFlow = participantRepository.observeAllScoresForCompetition(competitionId)
 
         return combine(participantsFlow, cabangListFlow, allScoresFlow) { participants, cabangList, allScores ->
+            println("STATS_CALC: Participants loaded: ${participants.size}")
+            participants.forEach { p ->
+                println("STATS_CALC:   - ${p.name} (${p.group}), order: ${p.order}")
+            }
+            println("STATS_CALC: Cabang loaded: ${cabangList.size}")
+            println("STATS_CALC: All scores loaded: ${allScores.size}")
+
             Triple(participants, cabangList, allScores)
         }.flatMapLatest { (participants, cabangList, allScores) ->
             if (cabangList.isEmpty()) {

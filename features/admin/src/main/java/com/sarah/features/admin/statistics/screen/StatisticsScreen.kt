@@ -33,6 +33,12 @@ fun StatisticsScreen(
     event: (StatisticsEvent) -> Unit,
 ) {
     val stats = state.stats
+    
+    android.util.Log.d("STATS_UI", "Rendering StatisticsScreen: isLoading=${state.isLoading}, selectedCabangId=${state.selectedCabangId}, statsPresent=${stats != null}")
+    stats?.branchStats?.forEach { branch ->
+        val resultCount = branch.results.size
+        android.util.Log.d("STATS_UI", "Branch ${branch.cabangName}: results=$resultCount")
+    }
 
     Scaffold(
         topBar = {

@@ -40,6 +40,7 @@ class StatisticsViewModel @Inject constructor(
             .flatMapLatest { competition -> observeCompetitionStatistics(competition.id) }
             .distinctUntilChanged()
             .onEach { stats ->
+                android.util.Log.d("STATS_CALC", "ViewModel received new stats: branchCount=${stats.branchStats.size}")
                 _state.update { it.copy(stats = stats, isLoading = false) }
             }
             .catch { e ->

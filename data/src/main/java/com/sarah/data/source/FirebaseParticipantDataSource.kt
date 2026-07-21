@@ -11,9 +11,13 @@ import com.sarah.domain.model.Participant
 import com.sarah.domain.model.ParticipantResult
 import com.sarah.domain.model.Score
 import com.sarah.domain.result.AppResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 import javax.inject.Inject
@@ -196,27 +200,40 @@ class FirebaseParticipantDataSource @Inject constructor(
         awaitClose { listener.remove() }
     }
 
-    fun observeAllScoresForCompetition(competitionId: String): Flow<List<Score>> = callbackFlow {
-        // Fetch all submitted scores and filter in memory to handle legacy data missing competitionId
-        val listener = firestore.collectionGroup(COLLECTION_SCORES)
-            .whereEqualTo("isSubmitted", true)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(emptyList())
-                    return@addSnapshotListener
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeAllScoresForCompetition(competitionId: String): Flow<List<Score>> = 
+        observeParticipants(competitionId).flatMapLatest { participants ->
+            if (participants.isEmpty()) return@flatMapLatest flowOf(emptyList<Score>())
+            
+            val flows = participants.map { participant ->
+                callbackFlow {
+                    val listener = firestore
+                        .collection(COLLECTION_COMPETITIONS).document(competitionId)
+                        .collection(COLLECTION_PARTICIPANTS).document(participant.id)
+                        .collection(COLLECTION_SCORES)
+                        .whereEqualTo("isSubmitted", true)
+                        .addSnapshotListener { snapshot, error ->
+                            if (error != null) {
+                                trySend(emptyList())
+                                return@addSnapshotListener
+                            }
+                            val scores = snapshot?.documents
+                                ?.mapNotNull { it.toObject(ScoreDto::class.java)?.toDomain() }
+                                ?: emptyList()
+
+                            android.util.Log.d("STATS_DEBUG", "Fetched direct scores for ${participant.name}: ${scores.size}")
+                            scores.forEach { 
+                                android.util.Log.d("STATS_DEBUG", "  Score: sessionId=${it.sessionId}, totalError=${it.totalError}")
+                            }
+
+                            trySend(scores)
+                        }
+                    awaitClose { listener.remove() }
                 }
-                
-                // PENTING: Filter in memory berdasarkan competitionId (jika ada) 
-                // atau fallback ke logic lain jika dibutuhkan.
-                // Untuk sementara, kita ambil yang competitionId matches ATAU missing (untuk legacy)
-                val scores = snapshot?.documents
-                    ?.mapNotNull { it.toObject(ScoreDto::class.java)?.toDomain() }
-                    ?.filter { it.competitionId == competitionId || it.competitionId.isBlank() }
-                    ?: emptyList()
-                trySend(scores)
             }
-        awaitClose { listener.remove() }
-    }
+            
+            combine(flows) { it.toList().flatten() }
+        }
 
     fun observeMyScore(
         competitionId: String,

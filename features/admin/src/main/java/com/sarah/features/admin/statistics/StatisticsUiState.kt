@@ -22,14 +22,18 @@ data class StatisticsUiState(
 
     val groupAverages: Map<String, Double>
         get() {
-            val allResults = stats?.allAroundStats?.results ?: return emptyMap()
-            return allResults
-                .groupBy { it.participant.group }
-                .mapValues { (_, results) ->
-                    if (results.isEmpty()) 0.0
-                    else results
-                        .map { it.totalScore }
-                        .average()
+            val stats = stats ?: return emptyMap()
+            val results = if (selectedCabangId == null) {
+                stats.allAroundStats.results.map { it.participant.group to it.totalScore }
+            } else {
+                val branch = stats.branchStats.find { it.cabangId == selectedCabangId }
+                branch?.results?.map { it.participant.group to it.finalScore } ?: emptyList()
+            }
+
+            return results
+                .groupBy({ it.first }, { it.second })
+                .mapValues { (_, scores) ->
+                    if (scores.isEmpty()) 0.0 else scores.average()
                 }
         }
 
