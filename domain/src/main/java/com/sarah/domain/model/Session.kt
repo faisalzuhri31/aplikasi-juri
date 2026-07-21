@@ -15,4 +15,5 @@ data class Session(
     val completedGroups: List<String>,
     val completedCabangByGroup: Map<String, List<String>>,
     val completedRoundsByCabangGroup: Map<String, Map<String, List<String>>>,
+    val scoredJudgesCountPerMovement: Map<String, Int> = emptyMap()
 )

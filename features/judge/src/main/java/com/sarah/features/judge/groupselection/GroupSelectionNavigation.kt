@@ -11,13 +11,19 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.features.judge.cabang.CabangSelectionNavigation
+import com.sarah.features.judge.participantselection.ParticipantSelectionNavigation
+import com.sarah.features.judge.scoring.ScoringNavigation
+import com.sarah.features.judge.sessionselection.SessionSelectionNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class GroupSelectionNavigation(
-    val isBrowsing: Boolean = false
+    val isBrowsing: Boolean = false,
+    val isSession: Boolean = false,
 ) : Screen
 
 internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) {
@@ -35,19 +41,31 @@ internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) 
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        is GroupSelectionEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.snackbar)
-                        }
-                        GroupSelectionEffect.NavigateToParticipantSelection ->
-                            navController.navigate(CabangSelectionNavigation())
-                        is GroupSelectionEffect.NavigateToSessionSelection ->
-                            navController.navigate(CabangSelectionNavigation(
-                                isBrowsing = effect.isBrowsing,
-                                groupId = effect.groupId
-                            ))
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is GroupSelectionEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = effect.snackbar)
+                            }
+                            is GroupSelectionEffect.NavigateToCabangSelection ->
+                                navController.navigate(CabangSelectionNavigation(groupId = effect.groupId))
+                            is GroupSelectionEffect.NavigateToSessionSelection ->
+                                navController.navigate(
+                                    SessionSelectionNavigation(groupId = effect.groupId)
+                                )
+                            is GroupSelectionEffect.NavigateToParticipantSelection ->
+                                navController.navigate(ParticipantSelectionNavigation(groupId = effect.groupId))
+                            is GroupSelectionEffect.NavigateToScoring ->
+                                navController.navigate(
+                                    ScoringNavigation(
+                                        participantId = effect.participantId,
+                                        roundId = effect.roundId,
+                                        cabangId = effect.cabangId,
+                                        groupId = effect.groupId.orEmpty()
+                                    )
+                                )
 
+                        }
                     }
                 }
             }

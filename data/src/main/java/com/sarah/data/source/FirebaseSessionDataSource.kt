@@ -53,8 +53,7 @@ class FirebaseSessionDataSource @Inject constructor(
                 val selections = dto.phaseSelections.toMutableMap()
                 selections[judgeUid] = value
 
-                // ✅ PENTING: Track readyJudges
-                val readyList = (dto.readyJudges ?: emptyList()).toMutableList()
+                val readyList = dto.readyJudges.toMutableList()
                 if (!readyList.contains(judgeUid)) {
                     readyList.add(judgeUid)
                 }
@@ -107,30 +106,25 @@ class FirebaseSessionDataSource @Inject constructor(
                     throw Exception("Peserta ini sudah dipilih juri lain")
                 }
 
-                // ✅ Track readyJudges
-                val readyList = (dto.readyJudges ?: emptyList()).toMutableList()
+                val readyList = dto.readyJudges.toMutableList()
                 if (!readyList.contains(judgeUid)) {
                     readyList.add(judgeUid)
                 }
 
                 assigned[judgeUid] = participantId
-
-                // ✅ PENTING: allAssigned true jika SEMUA juri sudah memilih (masing-masing 1 peserta berbeda)
                 val allAssigned = assigned.size >= TOTAL_JUDGES
 
                 if (allAssigned) {
                     val updates = mutableMapOf(
                         "phase" to "scoring",
                         "readyJudges" to emptyList<String>(),
+                        "phaseSelections" to emptyMap<String, String>(),
+                        "confirmedAssignments" to assigned
                     )
-                    // PENTING: Jangan reset assignedJudges di sini agar juri tahu peserta mana yang sedang dinilai
-                    // assignedJudges akan di-reset saat cascade di completeAndCascade
                     transaction.update(ref, updates)
                     transaction.update(ref, "assignedJudges.$judgeUid", participantId)
                 } else {
-                    // Hanya update entry juri ini (dot-notation)
                     transaction.update(ref, "assignedJudges.$judgeUid", participantId)
-                    // Update readyJudges untuk tracking counter UI
                     transaction.update(ref, "readyJudges", readyList)
                 }
             }.await()
@@ -165,10 +159,15 @@ class FirebaseSessionDataSource @Inject constructor(
         }
     }
 
-    /**
-     * Dipanggil setelah gerakan TERAKHIR di sesi (round) tuntas dinilai semua juri.
-     * Melakukan cascade: round -> cabang -> group, sesuai yang mana yang masih tersisa.
-     */
+    suspend fun resetScoringCounter(competitionId: String): AppResult<Unit> {
+        return try {
+            sessionRef(competitionId).update("scoredJudgesCountPerMovement", emptyMap<String, Int>()).await()
+            AppResult.Success(Unit)
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal reset scoring counter")
+        }
+    }
+
     suspend fun completeAndCascade(
         competitionId: String,
         group: String,
@@ -180,59 +179,87 @@ class FirebaseSessionDataSource @Inject constructor(
         return try {
             firestore.runTransaction { transaction ->
                 val ref = sessionRef(competitionId)
-                val dto = transaction.get(ref).toObject(SessionDto::class.java) ?: return@runTransaction
+                val snapshot = transaction.get(ref)
+                val dto = snapshot.toObject(SessionDto::class.java) ?: return@runTransaction
 
-                val roundsForThis = (dto.completedRoundsByCabangGroup[group]?.get(cabangId) ?: emptyList()) + roundId
-                val roundsMapForGroup = (dto.completedRoundsByCabangGroup[group] ?: emptyMap()).toMutableMap()
-                roundsMapForGroup[cabangId] = roundsForThis.distinct()
-                val newRoundsByCabangGroup = dto.completedRoundsByCabangGroup.toMutableMap()
-                newRoundsByCabangGroup[group] = roundsMapForGroup
+                // ===== INCREMENT COUNTER =====
+                val newScoredMap = dto.scoredJudgesCountPerMovement.toMutableMap()
+                val currentCount = (newScoredMap[roundId] ?: 0) + 1
+                newScoredMap[roundId] = currentCount
 
-                val baseUpdates = mutableMapOf<String, Any>(
-                    "completedRoundsByCabangGroup" to newRoundsByCabangGroup,
-                    "phaseSelections" to emptyMap<String, String>(),
-                    "assignedJudges" to emptyMap<String, String>(),
-                    "readyJudges" to emptyList<String>(),
-                    "currentMovementIndex" to 0,
-                    "currentMovementId" to "",
+                // ===== UPDATE ROUNDS =====
+                val newRoundsMapByGroup = dto.completedRoundsByCabangGroup.toMutableMap()
+                val groupMap = (newRoundsMapByGroup[group] ?: emptyMap()).toMutableMap()
+                val roundsList = (groupMap[cabangId] ?: emptyList()).toMutableList()
+                if (!roundsList.contains(roundId)) roundsList.add(roundId)
+                groupMap[cabangId] = roundsList.distinct()
+                newRoundsMapByGroup[group] = groupMap
+
+                // ===== BASE UPDATES (WAJIB DI-INCLUDE) =====
+                val updates = mutableMapOf<String, Any>(
+                    "scoredJudgesCountPerMovement" to newScoredMap,
+                    "completedRoundsByCabangGroup" to newRoundsMapByGroup
                 )
 
+                android.util.Log.d(
+                    "CASCADE_DEBUG",
+                    "Judge Progress: Round=$roundId, Count=$currentCount/$TOTAL_JUDGES"
+                )
+
+                // ===== JIKA belum kuorum =====
+                if (currentCount < TOTAL_JUDGES) {
+                    android.util.Log.d("CASCADE_DEBUG", "Quorum not reached. Updating counter to Firestore.")
+                    transaction.update(ref, updates)  // ← UPDATE COUNTER!
+                    return@runTransaction
+                }
+
+                // =========================================================
+                // ✅ KUORUM TERCAPAI - CASCADE LOGIC
+                // =========================================================
+                android.util.Log.d("CASCADE_DEBUG", "QUORUM REACHED ($currentCount/$TOTAL_JUDGES)! Cascade executing.")
+
+                // Bersihkan context
+                updates["phaseSelections"] = emptyMap<String, String>()
+                updates["assignedJudges"] = emptyMap<String, String>()
+                updates["readyJudges"] = emptyList<String>()
+                updates["currentMovementIndex"] = 0
+                updates["currentMovementId"] = ""
+
                 val allRoundsDone = allRoundIdsInCabang.isNotEmpty() &&
-                        allRoundIdsInCabang.all { it in roundsForThis }
+                        allRoundIdsInCabang.all { it in roundsList }
 
                 if (!allRoundsDone) {
-                    baseUpdates["phase"] = "session_selection"
-                    baseUpdates["activeJudgingSessionId"] = ""
-                    transaction.update(ref, baseUpdates)
-                    return@runTransaction
+                    updates["phase"] = "session_selection"
+                    updates["activeJudgingSessionId"] = ""
+                } else {
+                    val rawCabangMap = dto.completedCabangByGroup.toMutableMap()
+                    val cabangList = (rawCabangMap[group] ?: emptyList()).toMutableList()
+                    if (!cabangList.contains(cabangId)) cabangList.add(cabangId)
+                    rawCabangMap[group] = cabangList.distinct()
+                    updates["completedCabangByGroup"] = rawCabangMap
+
+                    val allCabangDone = allCabangIds.isNotEmpty() &&
+                            allCabangIds.all { it in cabangList }
+
+                    if (!allCabangDone) {
+                        updates["phase"] = "cabang_selection"
+                        updates["activeCabangId"] = ""
+                        updates["activeJudgingSessionId"] = ""
+                    } else {
+                        updates["completedGroups"] = (dto.completedGroups + group).distinct()
+                        updates["phase"] = "group_selection"
+                        updates["activeGroup"] = ""
+                        updates["activeCabangId"] = ""
+                        updates["activeJudgingSessionId"] = ""
+                    }
                 }
 
-                val cabangForGroup = (dto.completedCabangByGroup[group] ?: emptyList()) + cabangId
-                val newCabangByGroup = dto.completedCabangByGroup.toMutableMap()
-                newCabangByGroup[group] = cabangForGroup.distinct()
-                baseUpdates["completedCabangByGroup"] = newCabangByGroup
-
-                val allCabangDone = allCabangIds.isNotEmpty() && allCabangIds.all { it in cabangForGroup }
-
-                if (!allCabangDone) {
-                    baseUpdates["phase"] = "cabang_selection"
-                    baseUpdates["activeCabangId"] = ""
-                    baseUpdates["activeJudgingSessionId"] = ""
-                    transaction.update(ref, baseUpdates)
-                    return@runTransaction
-                }
-
-                val newCompletedGroups = (dto.completedGroups + group).distinct()
-                baseUpdates["completedGroups"] = newCompletedGroups
-                baseUpdates["phase"] = "group_selection"
-                baseUpdates["activeGroup"] = ""
-                baseUpdates["activeCabangId"] = ""
-                baseUpdates["activeJudgingSessionId"] = ""
-                transaction.update(ref, baseUpdates)
+                transaction.update(ref, updates)
             }.await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menyelesaikan penilaian")
+            android.util.Log.e("CASCADE_ERROR", "Transaction failed: ${e.message}")
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal")
         }
     }
 }

@@ -55,19 +55,18 @@ fun SessionSelectionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.sessions) { session ->
+                        val isSubmitted = state.isSubmitted(session.id)
                         val isCompleted = state.isSessionCompleted(session.id)
                         SessionCard(
                             round = session,
                             isCurrentUserReady = state.isReady(session.id),
-                            isSubmitted = state.isSubmitted(session.id),
+                            isSubmitted = isSubmitted,
                             isCompleted = isCompleted,
                             readyCount = state.getReadyCountFor(session.id),
                             isLoading = state.loadingSessionId == session.id,
                             onReadyClick = {
                                 if (isCompleted) {
                                     event(SessionSelectionEvent.ShowError("Sesi ini sudah selesai dinilai untuk kelompok & cabang ini"))
-                                } else if (state.isSubmitted(session.id)) {
-                                    event(SessionSelectionEvent.OnSessionClick(session.id))
                                 } else {
                                     event(SessionSelectionEvent.OnReadyClick(session.id))
                                 }

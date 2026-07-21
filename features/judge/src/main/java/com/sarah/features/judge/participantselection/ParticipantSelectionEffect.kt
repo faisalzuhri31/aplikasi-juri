@@ -9,6 +9,5 @@ sealed class ParticipantSelectionEffect {
         val cabangId: String,
         val groupId: String
     ) : ParticipantSelectionEffect()
-    data object NavigateBack : ParticipantSelectionEffect()
     data class ShowSnackbar(val snackbar: SnackbarData) : ParticipantSelectionEffect()
 }

@@ -7,6 +7,8 @@ data class StatisticsUiState(
     val stats: CompetitionStatistics? = null,
     val selectedGroup: String? = null,
     val isLoading: Boolean = false,
+    val isError: Boolean = false,
+    val errorMessage: String? = null,
     val selectedCabangId: String? = null, // null means All-Around
 ) {
     val results: List<ParticipantResult> = emptyList() // Legacy, maybe remove later

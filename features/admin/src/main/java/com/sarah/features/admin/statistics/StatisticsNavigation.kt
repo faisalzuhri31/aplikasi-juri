@@ -12,6 +12,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.features.admin.statistics.screen.StatisticsScreen
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,10 +32,12 @@ fun NavGraphBuilder.statisticsScreen(navController: NavController) {
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        StatisticsEffect.NavigateBack -> {
-                            navController.popBackStack()
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            StatisticsEffect.NavigateBack -> {
+                                navController.popBackStack()
+                            }
                         }
                     }
                 }

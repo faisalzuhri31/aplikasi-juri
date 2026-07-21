@@ -50,7 +50,7 @@ internal fun CurrentMovementCard(
             )
 
             Text(
-                text = "Masukkan nilai kesalahan (0-32)",
+                text = "Masukkan nilai kesalahan (0-16)",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
@@ -68,7 +68,7 @@ internal fun CurrentMovementCard(
                             return@OutlinedTextField
                         }
                         val value = it.toIntOrNull()
-                        if (value != null && value in 0..32) {
+                        if (value != null && value in 0..16) {
                             onScoreSelect(value)
                         }
                     },
@@ -77,7 +77,7 @@ internal fun CurrentMovementCard(
                     label = { Text("Nilai Kesalahan") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))

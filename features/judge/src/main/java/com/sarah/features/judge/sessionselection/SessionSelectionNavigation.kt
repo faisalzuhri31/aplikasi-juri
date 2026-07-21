@@ -13,13 +13,15 @@ import androidx.navigation.compose.composable
 import com.sarah.features.judge.participantselection.ParticipantSelectionNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class SessionSelectionNavigation(
-    val isBrowsing: Boolean = false,
     val groupId: String? = null,
     val cabangId: String? = null,
+    val isBrowsing: Boolean = false
 ) : Screen
 
 internal fun NavGraphBuilder.sessionSelectionScreen(navController: NavController) {
@@ -37,17 +39,21 @@ internal fun NavGraphBuilder.sessionSelectionScreen(navController: NavController
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        is SessionSelectionEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.snackbar)
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is SessionSelectionEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = effect.snackbar)
+                            }
+                            is SessionSelectionEffect.NavigateToParticipantSelection ->
+                                navController.navigate(
+                                    ParticipantSelectionNavigation(
+                                        isBrowsing = effect.isBrowsing,
+                                        groupId = effect.groupId,
+                                        roundId = effect.roundId
+                                    )
+                                )
                         }
-                        is SessionSelectionEffect.NavigateToParticipantSelection ->
-                            navController.navigate(ParticipantSelectionNavigation(
-                                isBrowsing = effect.isBrowsing,
-                                groupId = effect.groupId,
-                                roundId = effect.roundId
-                            ))
                     }
                 }
             }

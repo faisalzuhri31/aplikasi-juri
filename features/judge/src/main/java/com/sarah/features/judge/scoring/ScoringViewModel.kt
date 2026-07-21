@@ -1,5 +1,6 @@
 package com.sarah.features.judge.scoring
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,9 +27,9 @@ import com.sarah.domain.usecase.SubmitScoreUseCase
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,8 +40,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -66,11 +69,8 @@ class ScoringViewModel @Inject constructor(
     private val _state = MutableStateFlow(ScoringUiState())
     val state: StateFlow<ScoringUiState> = _state.asStateFlow()
 
-    val effect = MutableSharedFlow<ScoringEffect>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+    private val _effect = Channel<ScoringEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     private val navParams = savedStateHandle.toRoute<ScoringNavigation>()
     private val participantId = navParams.participantId
@@ -86,6 +86,9 @@ class ScoringViewModel @Inject constructor(
     private var mySubmittedScores: List<Score> = emptyList()
 
     init {
+        // Inisialisasi roundId ke state agar UI bisa menghitung readyCount saat nunggu
+        _state.update { it.copy(currentRoundId = roundId) }
+
         viewModelScope.launch {
             val user = getCurrentUser()
             _state.update { it.copy(currentUserUid = user?.uid ?: "") }
@@ -94,6 +97,10 @@ class ScoringViewModel @Inject constructor(
 
             observeMyScores(uid)
                 .onEach { mySubmittedScores = it }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
+                }
                 .launchIn(viewModelScope)
 
             observeActiveCompetition()
@@ -111,7 +118,14 @@ class ScoringViewModel @Inject constructor(
                         }
                     }
                 }
-                .catch { }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    Log.e(
+                        "FIRESTORE_CRITICAL",
+                        "Error observing my score: ${e.message}"
+                    )
+                    _state.update { it.copy(isLoading = false) }
+                }
                 .launchIn(viewModelScope)
         }
 
@@ -123,7 +137,10 @@ class ScoringViewModel @Inject constructor(
             }
             .distinctUntilChanged()
             .onEach { movements -> _state.update { it.copy(movements = movements) } }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error observing movements: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
@@ -137,17 +154,31 @@ class ScoringViewModel @Inject constructor(
                             val newMap = cabangToRoundIds.toMutableMap()
                             newMap[cabangItem.id] = rounds.map { it.id }
                             cabangToRoundIds = newMap
-                        }.launchIn(viewModelScope)
+                        }
+                        .catch { e ->
+                            if (e is CancellationException) throw e
+                            Log.e(
+                                "FIRESTORE_SILENT",
+                                "Error observing rounds: ${e.message}"
+                            )
+                        }
+                        .launchIn(viewModelScope)
                 }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error in cabang flow: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
             .filterNotNull()
             .flatMapLatest { (competitionId) -> observeRounds(competitionId, cabangId) }
             .onEach { roundList -> allRoundIdsInCabang = roundList.map { it.id } }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error observing rounds: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
@@ -159,7 +190,10 @@ class ScoringViewModel @Inject constructor(
                 val participant = participants.find { it.id == participantId }
                 _state.update { it.copy(participant = participant) }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
@@ -167,21 +201,56 @@ class ScoringViewModel @Inject constructor(
             .flatMapLatest { competition -> observeSession(competition.id) }
             .filterNotNull()
             .onEach { session ->
-                val prevMovementIndex = _state.value.session?.currentMovementIndex
+                val currentState = _state.value
+                val movements = currentState.movements
+                
+                _state.update { it.copy(session = session) }
+
+                val prevMovementIndex = currentState.session?.currentMovementIndex
                 if (prevMovementIndex != null && (prevMovementIndex != session.currentMovementIndex)) {
                     _state.update { it.copy(isCurrentMovementSaved = false) }
                 }
 
-                _state.update { it.copy(session = session) }
+                // 🚀 LOGIKA NAVIGASI BERSAMA (Synchronized Departure)
+                // Hanya dieksekusi jika juri ini sudah mensubmit gerakan terakhirnya
+                if (currentState.isSubmitted) {
+                    when (session.phase) {
+                        SessionPhase.SESSION_SELECTION -> {
+                            android.util.Log.d("NAV_SYNC", "Synchronized: NavigateToSessionSelection")
+                            _effect.trySend(ScoringEffect.NavigateToSessionSelection(
+                                groupId = session.activeGroup,
+                                cabangId = session.activeCabangId
+                            ))
+                        }
+                        SessionPhase.CABANG_SELECTION -> {
+                            android.util.Log.d("NAV_SYNC", "Synchronized: NavigateToCabangSelection")
+                            _effect.trySend(ScoringEffect.NavigateToCabangSelection(groupId = session.activeGroup))
+                        }
+                        SessionPhase.GROUP_SELECTION -> {
+                            android.util.Log.d("NAV_SYNC", "Synchronized: NavigateToGroupSelection")
+                            _effect.trySend(ScoringEffect.NavigateToGroupSelection)
+                        }
+                        else -> { /* Masih menunggu kuorum */ }
+                    }
+                    return@onEach
+                }
 
-                if (session.readyJudges.size >= REQUIRED_JUDGE_COUNT && 
+                val isLastMovement = movements.isNotEmpty() && (session.currentMovementIndex == movements.size - 1)
+
+                if (movements.isNotEmpty() &&
+                    !isLastMovement &&
+                    session.readyJudges.size >= REQUIRED_JUDGE_COUNT &&
                     session.phase == SessionPhase.SCORING &&
-                    session.activeJudgingSessionId == roundId // Only advance if we are in the active round
+                    session.activeJudgingSessionId == roundId
                 ) {
                     handleAllReady()
                 }
+
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error observing session: ${e.message}")
+            }
             .launchIn(viewModelScope)
     }
 
@@ -191,9 +260,6 @@ class ScoringViewModel @Inject constructor(
             is ScoringEvent.OnInputScore -> onInputScore(event.movementId, event.value)
             is ScoringEvent.OnReadyToNextClick -> onReadyToNextClick()
             is ScoringEvent.OnNextStepClick -> onNextStepClick()
-            is ScoringEvent.OnNavigateBackToGroupSelection -> {
-                viewModelScope.launch { effect.emit(ScoringEffect.NavigateBackToGroupSelection) }
-            }
         }
     }
 
@@ -215,7 +281,6 @@ class ScoringViewModel @Inject constructor(
 
         viewModelScope.launch {
             val user = getCurrentUser() ?: return@launch
-            
             val newInputs = state.scoreInputs.toMutableMap()
             newInputs[movementId] = value
             val totalError = newInputs.values.sum()
@@ -233,17 +298,31 @@ class ScoringViewModel @Inject constructor(
                 participantId = participantId,
                 competitionId = competitionId,
             )
-            val result = saveScoreProgress(competitionId, participantId, score)
-
-            when (result) {
+            when (val result = saveScoreProgress(competitionId, participantId, score)) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isInputLoading = false, isCurrentMovementSaved = true) }
-                    effect.emit(ScoringEffect.ShowSnackbar(SnackbarData("Nilai tersimpan", SnackbarType.SUCCESS)))
+                    _effect.trySend(
+                        ScoringEffect.ShowSnackbar(
+                            SnackbarData(
+                                "Nilai tersimpan",
+                                SnackbarType.SUCCESS
+                            )
+                        )
+                    )
                 }
+
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(isInputLoading = false) }
-                    effect.emit(ScoringEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
+                    _effect.trySend(
+                        ScoringEffect.ShowSnackbar(
+                            SnackbarData(
+                                result.message,
+                                SnackbarType.ERROR
+                            )
+                        )
+                    )
                 }
+
                 else -> _state.update { it.copy(isInputLoading = false) }
             }
         }
@@ -260,7 +339,7 @@ class ScoringViewModel @Inject constructor(
         val competitionId = activeCompetitionId ?: return
         val state = _state.value
         val user = state.currentUserUid
-        
+
         if (state.isLoading || state.isSubmitted) return
 
         _state.update { it.copy(isLoading = true) }
@@ -283,49 +362,30 @@ class ScoringViewModel @Inject constructor(
 
             when (val result = submitScore(competitionId, participantId, score)) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isLoading = false, isSubmitted = true) }
+                    // Update Firestore counter, tapi JANGAN navigasi dulu di sini.
+                    // Navigasi akan dipicu oleh observer session saat kuorum tercapai.
                     completeAndCascadeUseCase(
                         competitionId, groupId, cabangId, roundId,
                         allRoundIdsInCabang, allCabangIds,
                     )
+                    _state.update { it.copy(isLoading = false, isSubmitted = true) }
+                }
 
-                    val roundsLeftInCabang = allRoundIdsInCabang.filter { id ->
-                        id != roundId && !mySubmittedScores.any { it.sessionId == id }
+                is AppResult.Error -> {
+                    val errorMessage = when (result) {
+                        is AppResult.Error.Validation -> result.message
+                        is AppResult.Error.Remote -> result.message
                     }
-
-                    if (roundsLeftInCabang.isNotEmpty()) {
-                        effect.emit(
-                            ScoringEffect.NavigateToSessionSelection(
-                                isBrowsing = true,
-                                groupId = groupId
+                    _state.update { it.copy(isLoading = false) }
+                    _effect.trySend(
+                        ScoringEffect.ShowSnackbar(
+                            SnackbarData(
+                                errorMessage,
+                                SnackbarType.ERROR
                             )
                         )
-                    } else {
-                        val otherCabangWithRoundsLeft = cabangToRoundIds.filter { (cId, rIds) ->
-                            cId != cabangId && rIds.any { rid ->
-                                !mySubmittedScores.any { it.sessionId == rid && it.groupId == groupId }
-                            }
-                        }
-
-                        if (otherCabangWithRoundsLeft.isNotEmpty()) {
-                            effect.emit(
-                                ScoringEffect.NavigateToCabangSelection(
-                                    isBrowsing = true,
-                                    groupId = groupId
-                                )
-                            )
-                        } else {
-                            effect.emit(ScoringEffect.NavigateToGroupSelection(isBrowsing = true))
-                        }
-                    }
+                    )
                 }
-
-                is AppResult.Error.Remote -> {
-                    _state.update { it.copy(isLoading = false) }
-                    effect.emit(ScoringEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
-                }
-
-                else -> _state.update { it.copy(isLoading = false) }
             }
         }
     }

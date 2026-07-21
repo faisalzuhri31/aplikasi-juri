@@ -3,6 +3,7 @@ package com.sarah.features.judge
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sarah.domain.usecase.SignOutUseCase
+import com.sarah.uikit.util.cancelAllListenersAndSignOut
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -19,7 +20,7 @@ class JudgeViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
-            signOut()
+            cancelAllListenersAndSignOut { signOut() }
             _effect.emit(JudgeEffect.NavigateToLogin)
         }
     }

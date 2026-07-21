@@ -11,6 +11,7 @@ data class SessionSelectionUiState(
     val loadingSessionId: String? = null,
     val mySubmittedSessions: List<String> = emptyList(),
     val isBrowsing: Boolean = false,
+    val selectedSessionId: String? = null,
     val currentGroupName: String = "",
     val currentCabangId: String = "",
 ) {
@@ -23,8 +24,8 @@ data class SessionSelectionUiState(
     }
 
     fun isSessionCompleted(roundId: String): Boolean {
-        val groupName = if (isBrowsing) currentGroupName else session?.activeGroup.orEmpty()
-        val cabangId = if (isBrowsing) currentCabangId else session?.activeCabangId.orEmpty()
+        val groupName = session?.activeGroup ?: currentGroupName
+        val cabangId = session?.activeCabangId ?: currentCabangId
         
         if (groupName.isBlank() || cabangId.isBlank()) return false
         

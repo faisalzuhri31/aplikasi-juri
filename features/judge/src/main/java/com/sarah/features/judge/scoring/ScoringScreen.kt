@@ -104,71 +104,54 @@ fun ScoringScreen(
 
                 item(key = "actions") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (!state.isSubmitted) {
-                            val isLastMovement = state.isLastMovement
-                            val isCurrentUserReady = state.isCurrentUserReady
-                            val isCurrentMovementScored = state.isCurrentMovementScored
+                        val isLastMovement = state.isLastMovement
+                        val isCurrentUserReady = state.isCurrentUserReady
+                        val isCurrentMovementScored = state.isCurrentMovementScored
+                        val isSubmitted = state.isSubmitted
 
-                            Button(
-                                onClick = {
-                                    if (isLastMovement) {
-                                        event(ScoringEvent.OnNextStepClick)
-                                    } else {
-                                        event(ScoringEvent.OnReadyToNextClick)
-                                    }
-                                },
-                                enabled = (isLastMovement && state.isCurrentMovementSaved) ||
-                                        (!isLastMovement && !isCurrentUserReady && isCurrentMovementScored),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (!isLastMovement && isCurrentUserReady)
-                                        Color(0xFF2E7D32)
-                                    else MaterialTheme.colorScheme.secondary,
-                                    disabledContainerColor =
-                                    MaterialTheme.colorScheme.onSurface.copy(0.12f),
-                                ),
-                            ) {
-                                if (!isLastMovement) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .padding(end = 4.dp),
-                                    )
+                        Button(
+                            onClick = {
+                                if (isLastMovement) {
+                                    event(ScoringEvent.OnNextStepClick)
+                                } else {
+                                    event(ScoringEvent.OnReadyToNextClick)
                                 }
-                                Text(
-                                    text = when {
-                                        isLastMovement -> "Selesai & Lanjut"
-                                        isCurrentUserReady -> "Menunggu juri lain... (${state.readyCount}/$REQUIRED_JUDGE_COUNT)"
-                                        else -> "Ready to Next"
-                                    },
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-
-                        if (state.isSubmitted) {
-                            Card(
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFFE8F5E9),
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = "✓ Nilai sudah disubmit\nMenunggu sesi berikutnya...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF2E7D32),
-                                    textAlign = TextAlign.Center,
+                            },
+                            enabled = !isSubmitted && ((isLastMovement && state.isCurrentMovementSaved) ||
+                                    (!isLastMovement && !isCurrentUserReady && isCurrentMovementScored)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if ((!isLastMovement && isCurrentUserReady) || isSubmitted)
+                                    Color(0xFF2E7D32)
+                                else MaterialTheme.colorScheme.secondary,
+                                disabledContainerColor = if (isSubmitted || (!isLastMovement && isCurrentUserReady))
+                                    Color(0xFF2E7D32).copy(alpha = 0.6f)
+                                else MaterialTheme.colorScheme.onSurface.copy(0.12f),
+                                disabledContentColor = if (isSubmitted || (!isLastMovement && isCurrentUserReady))
+                                    Color.White
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            ),
+                        ) {
+                            if (!isLastMovement || isSubmitted) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
+                                        .size(18.dp)
+                                        .padding(end = 4.dp),
                                 )
                             }
+                            Text(
+                                text = when {
+                                    isSubmitted || isCurrentUserReady -> "Menunggu juri lain... (${state.readyCount}/$REQUIRED_JUDGE_COUNT)"
+                                    isLastMovement -> "Selesai & Lanjut"
+                                    else -> "Ready to Next"
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 }

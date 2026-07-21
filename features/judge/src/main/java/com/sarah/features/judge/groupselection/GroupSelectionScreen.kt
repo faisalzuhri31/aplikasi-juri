@@ -68,8 +68,6 @@ fun GroupSelectionScreen(
                             onReadyClick = { 
                                 if (isCompleted) {
                                     event(GroupSelectionEvent.ShowError("Kelompok ini sudah selesai dinilai"))
-                                } else if (state.isSubmitted(group)) {
-                                    event(GroupSelectionEvent.OnGroupClick(group))
                                 } else {
                                     event(GroupSelectionEvent.OnReadyClick(group))
                                 }

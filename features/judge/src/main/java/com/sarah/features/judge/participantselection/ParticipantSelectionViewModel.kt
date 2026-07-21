@@ -1,5 +1,6 @@
 package com.sarah.features.judge.participantselection
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,19 +17,19 @@ import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,15 +48,15 @@ class ParticipantSelectionViewModel @Inject constructor(
     private val _state = MutableStateFlow(ParticipantSelectionUiState())
     val state: StateFlow<ParticipantSelectionUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<ParticipantSelectionEffect>(
-        replay = 1,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val effect = _effect.asSharedFlow()
+    private val _effect = Channel<ParticipantSelectionEffect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
 
     init {
-        val nav = savedStateHandle.toRoute<ParticipantSelectionNavigation>()
+        val nav = try {
+            savedStateHandle.toRoute<ParticipantSelectionNavigation>()
+        } catch (e: Exception) {
+            ParticipantSelectionNavigation()
+        }
         _state.update { it.copy(isBrowsing = nav.isBrowsing) }
 
         viewModelScope.launch {
@@ -73,11 +74,19 @@ class ParticipantSelectionViewModel @Inject constructor(
                         }
                         _state.update { it.copy(mySubmittedParticipantIds = submittedParticipantIds) }
                     }
+                    .catch { e ->
+                        if (e is CancellationException) throw e
+                        android.util.Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
+                    }
                     .launchIn(viewModelScope)
 
                 observeJudges()
                     .onEach { judges ->
                         _state.update { it.copy(judgeNameMapping = judges.associate { j -> j.uid to j.displayName }) }
+                    }
+                    .catch { e ->
+                        if (e is CancellationException) throw e
+                        android.util.Log.e("FIRESTORE_SILENT", "Error observing judges: ${e.message}")
                     }
                     .launchIn(viewModelScope)
             }
@@ -95,12 +104,14 @@ class ParticipantSelectionViewModel @Inject constructor(
                     observeParticipants(competitionId),
                     observeSession(competitionId).filterNotNull()
                 ) { participants, session ->
+                    val currentState = _state.value
                     _state.update { it.copy(session = session) }
 
-                    if (!_state.value.isBrowsing && session.phase == SessionPhase.SCORING) {
-                        val myParticipantId = session.assignedJudges[_state.value.currentUserUid]
+                    // LOGIKA SINKRONISASI NAVIGASI
+                    if (!currentState.isBrowsing && session.phase == SessionPhase.SCORING) {
+                        val myParticipantId = session.assignedJudges[currentState.currentUserUid]
                         if (myParticipantId != null) {
-                            _effect.emit(
+                            _effect.trySend(
                                 ParticipantSelectionEffect.NavigateToScoring(
                                     participantId = myParticipantId,
                                     roundId = session.activeJudgingSessionId,
@@ -111,23 +122,24 @@ class ParticipantSelectionViewModel @Inject constructor(
                         }
                     }
 
-                    if (!_state.value.isBrowsing && (session.phase == SessionPhase.GROUP_SELECTION ||
-                                session.phase == SessionPhase.SESSION_SELECTION ||
-                                session.phase == SessionPhase.CABANG_SELECTION)
-                    ) {
-                        _effect.emit(ParticipantSelectionEffect.NavigateBack)
-                    }
-
-                    val activeGroup = if (nav.groupId != null) nav.groupId else session.activeGroup
+                    val activeGroup = nav.groupId ?: session.activeGroup
                     val filtered = if (activeGroup.isBlank()) {
                         participants
                     } else {
                         participants.filter { it.group.trim().equals(activeGroup.trim(), ignoreCase = true) }
                     }
                     _state.update { it.copy(participants = filtered) }
+                }.onEach {
+                    // No-op
+                }.catch { e ->
+                    if (e is CancellationException) throw e
+                    android.util.Log.e("FIRESTORE_SILENT", "Error in combined flow: ${e.message}")
                 }.launchIn(viewModelScope)
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_SILENT", "Error observing competition: ${e.message}")
+            }
             .launchIn(viewModelScope)
     }
 
@@ -136,7 +148,7 @@ class ParticipantSelectionViewModel @Inject constructor(
             is ParticipantSelectionEvent.OnNavigateToScoring -> onParticipantClick(event.participantId)
             is ParticipantSelectionEvent.ShowError -> {
                 viewModelScope.launch {
-                    _effect.emit(
+                    _effect.trySend(
                         ParticipantSelectionEffect.ShowSnackbar(
                             SnackbarData(
                                 message = event.message,
@@ -154,11 +166,12 @@ class ParticipantSelectionViewModel @Inject constructor(
         val judgeUid = _state.value.currentUserUid
         val state = _state.value
 
+        Log.d("NAV_LOG Participant", "onParticipantClick 1: ${state.getCurrentUserSelectedParticipant(judgeUid) == participantId}")
+        Log.d("NAV_LOG Participant", "onParticipantClick 2: ${state.isParticipantTakenByOther(participantId, judgeUid)}")
         if (state.getCurrentUserSelectedParticipant(judgeUid) == participantId) {
-            // Jika sudah dipilih juri ini, langsung ke scoring
             viewModelScope.launch {
                 val session = state.session ?: return@launch
-                _effect.emit(
+                _effect.trySend(
                     ParticipantSelectionEffect.NavigateToScoring(
                         participantId = participantId,
                         roundId = session.activeJudgingSessionId,
@@ -182,7 +195,7 @@ class ParticipantSelectionViewModel @Inject constructor(
 
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(loadingParticipantId = null) }
-                    _effect.emit(
+                    _effect.trySend(
                         ParticipantSelectionEffect.ShowSnackbar(
                             SnackbarData(
                                 message = result.message,

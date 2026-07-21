@@ -11,8 +11,10 @@ data class CabangSelectionUiState(
     val loadingCabangId: String? = null,
     val mySubmittedSessions: List<String> = emptyList(),
     val cabangToRounds: Map<String, List<String>> = emptyMap(),
-    val isBrowsing: Boolean = false,
     val currentGroupName: String = "",
+    val isBrowsing: Boolean = false,
+    val isWaitingForKuorum: Boolean = false,
+    val selectedCabangId: String? = null
 ) {
 
     fun isReady(cabangId: String): Boolean {
@@ -25,7 +27,7 @@ data class CabangSelectionUiState(
     }
 
     fun isCabangCompleted(cabangId: String): Boolean {
-        val groupName = if (isBrowsing) currentGroupName else session?.activeGroup.orEmpty()
+        val groupName = session?.activeGroup ?: currentGroupName
         if (groupName.isBlank()) return false
         return session?.completedCabangByGroup?.get(groupName)?.contains(cabangId) == true
     }

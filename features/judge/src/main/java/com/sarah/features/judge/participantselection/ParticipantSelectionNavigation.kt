@@ -13,13 +13,15 @@ import androidx.navigation.compose.composable
 import com.sarah.features.judge.scoring.ScoringNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class ParticipantSelectionNavigation(
-    val isBrowsing: Boolean = false,
     val groupId: String? = null,
     val roundId: String? = null,
+    val isBrowsing: Boolean = false
 ) : Screen
 
 internal fun NavGraphBuilder.participantSelectionScreen(navController: NavController) {
@@ -37,23 +39,22 @@ internal fun NavGraphBuilder.participantSelectionScreen(navController: NavContro
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        is ParticipantSelectionEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.snackbar)
-                        }
-                        is ParticipantSelectionEffect.NavigateToScoring ->
-                            navController.navigate(
-                                ScoringNavigation(
-                                    participantId = effect.participantId,
-                                    roundId = effect.roundId,
-                                    cabangId = effect.cabangId,
-                                    groupId = effect.groupId
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is ParticipantSelectionEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = effect.snackbar)
+                            }
+                            is ParticipantSelectionEffect.NavigateToScoring ->
+                                navController.navigate(
+                                    ScoringNavigation(
+                                        participantId = effect.participantId,
+                                        roundId = effect.roundId,
+                                        cabangId = effect.cabangId,
+                                        groupId = effect.groupId
+                                    )
                                 )
-                            )
-                        ParticipantSelectionEffect.NavigateBack ->
-                            navController.popBackStack()
-
+                        }
                     }
                 }
             }

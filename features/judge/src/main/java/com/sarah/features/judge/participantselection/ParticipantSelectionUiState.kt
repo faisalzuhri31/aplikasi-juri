@@ -10,10 +10,10 @@ data class ParticipantSelectionUiState(
     val activeCompetitionId: String? = null,
     val currentUserUid: String = "",
     val isLoading: Boolean = false,
-    val isBrowsing: Boolean = false,
     val mySubmittedParticipantIds: Set<String> = emptySet(),
     val judgeNameMapping: Map<String, String> = emptyMap(),
     val loadingParticipantId: String? = null,
+    val isBrowsing: Boolean = false,
 ) {
     val assignedCount: Int
         get() = session?.assignedJudges?.size ?: 0

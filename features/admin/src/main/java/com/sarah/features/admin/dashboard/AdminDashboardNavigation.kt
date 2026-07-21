@@ -16,6 +16,8 @@ import com.sarah.features.admin.movement.MovementListNavigation
 import com.sarah.features.admin.participant.list.ParticipantListNavigation
 import com.sarah.features.admin.statistics.StatisticsNavigation
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -34,23 +36,25 @@ internal fun NavGraphBuilder.adminDashboardScreen(navController: NavController) 
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        AdminDashboardEffect.NavigateToJudgeList -> navController.navigate(
-                            JudgeListNavigation
-                        )
-                        AdminDashboardEffect.NavigateToParticipantList -> navController.navigate(
-                            ParticipantListNavigation
-                        )
-                        AdminDashboardEffect.NavigateToMovementList -> navController.navigate(
-                            MovementListNavigation
-                        )
-                        AdminDashboardEffect.NavigateToStatistics -> {
-                            navController.navigate(StatisticsNavigation)
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            AdminDashboardEffect.NavigateToJudgeList -> navController.navigate(
+                                JudgeListNavigation
+                            )
+                            AdminDashboardEffect.NavigateToParticipantList -> navController.navigate(
+                                ParticipantListNavigation
+                            )
+                            AdminDashboardEffect.NavigateToMovementList -> navController.navigate(
+                                MovementListNavigation
+                            )
+                            AdminDashboardEffect.NavigateToStatistics -> {
+                                navController.navigate(StatisticsNavigation)
+                            }
+                            AdminDashboardEffect.NavigateToSessionList -> navController.navigate(
+                                CabangListNavigation
+                            )
                         }
-                        AdminDashboardEffect.NavigateToSessionList -> navController.navigate(
-                            CabangListNavigation
-                        )
                     }
                 }
             }

@@ -14,6 +14,7 @@ import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -43,10 +45,8 @@ class RoundListViewModel @Inject constructor(
     private val _state = MutableStateFlow(RoundListUiState(cabangId = cabangId))
     val state: StateFlow<RoundListUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<RoundListEffect>(
-        replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
-    val effect get() = _effect.asSharedFlow()
+    private val _effect = Channel<RoundListEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     init {
         observeActiveCompetition()
@@ -56,7 +56,7 @@ class RoundListViewModel @Inject constructor(
             .onEach { list -> _state.update { it.copy(rounds = list, isLoading = false) } }
             .catch { e ->
                 _state.update { it.copy(isLoading = false) }
-                _effect.emit(RoundListEffect.ShowSnackbar(SnackbarData(e.localizedMessage ?: "Error", SnackbarType.ERROR)))
+                _effect.trySend(RoundListEffect.ShowSnackbar(SnackbarData(e.localizedMessage ?: "Error", SnackbarType.ERROR)))
             }
             .launchIn(viewModelScope)
     }
@@ -67,7 +67,7 @@ class RoundListViewModel @Inject constructor(
             is RoundListEvent.OnDeleteClick -> onDeleteClick(event.roundId)
             is RoundListEvent.OnRoundClick -> onRoundClick(event.roundId)
             is RoundListEvent.OnNameChange -> onNameChange(event.name)
-            RoundListEvent.OnBackClick -> viewModelScope.launch { _effect.emit(RoundListEffect.NavigateBack) }
+            RoundListEvent.OnBackClick -> _effect.trySend(RoundListEffect.NavigateBack)
         }
     }
 
@@ -87,7 +87,7 @@ class RoundListViewModel @Inject constructor(
                 is AppResult.Success -> _state.update { it.copy(isAdding = false, newName = "") }
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(isAdding = false) }
-                    _effect.emit(RoundListEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
+                    _effect.trySend(RoundListEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
                 }
                 else -> _state.update { it.copy(isAdding = false) }
             }
@@ -100,8 +100,6 @@ class RoundListViewModel @Inject constructor(
     }
 
     private fun onRoundClick(roundId: String) {
-        viewModelScope.launch {
-            _effect.emit(RoundListEffect.NavigateToMovementList(cabangId, roundId))
-        }
+        _effect.trySend(RoundListEffect.NavigateToMovementList(cabangId, roundId))
     }
 }

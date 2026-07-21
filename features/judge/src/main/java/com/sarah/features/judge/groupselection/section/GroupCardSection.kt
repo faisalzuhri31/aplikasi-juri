@@ -84,17 +84,15 @@ internal fun GroupCard(
 
             Button(
                 onClick = onReadyClick,
-                enabled = !isCompleted && (isSubmitted || (!isCurrentUserReady && !isLoading)),
+                enabled = !isCompleted && !isSubmitted && !isCurrentUserReady && !isLoading,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = when {
-                        isSubmitted -> Color(0xFF1976D2)
                         isCurrentUserReady -> Color(0xFF2E7D32)
                         else -> MaterialTheme.colorScheme.primary
                     },
                     disabledContainerColor = when {
-                        isCompleted -> MaterialTheme.colorScheme.onSurface.copy(0.12f)
-                        isSubmitted -> Color(0xFF1976D2)
+                        isCompleted || isSubmitted -> MaterialTheme.colorScheme.onSurface.copy(0.12f)
                         isCurrentUserReady -> Color(0xFF2E7D32)
                         else -> MaterialTheme.colorScheme.onSurface.copy(0.12f)
                     },
@@ -108,21 +106,20 @@ internal fun GroupCard(
                     )
                 } else {
                     Icon(
-                        imageVector = if (isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.HowToReg,
+                        imageVector = if (isCompleted || isSubmitted) Icons.Rounded.CheckCircle else Icons.Rounded.HowToReg,
                         contentDescription = null,
-                        tint = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                        tint = if (isCompleted || isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                         modifier = Modifier
                             .size(16.dp)
                             .padding(end = 4.dp),
                     )
                     Text(
                         text = when {
-                            isCompleted -> "Selesai"
-                            isSubmitted -> "Lihat"
+                            isCompleted || isSubmitted -> "Selesai"
                             isCurrentUserReady -> "Ready ($readyCount/$REQUIRED_JUDGE_COUNT)"
                             else -> "Siap ($readyCount/$REQUIRED_JUDGE_COUNT)"
                         },
-                        color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                        color = if (isCompleted || isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                     )
                 }
             }

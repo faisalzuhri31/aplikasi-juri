@@ -21,7 +21,9 @@ import com.sarah.uikit.ui.component.JuriSnackbarHostState
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.theme.JuriAppTheme
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -65,29 +67,31 @@ class LoginActivity : ComponentActivity() {
 
     @Composable
     private fun CollectEffect(
-        effect: SharedFlow<LoginEffect>,
+        effect: Flow<LoginEffect>,
         snackbarHostState: JuriSnackbarHostState
     ) {
         val lifecycleOwner = LocalLifecycleOwner.current
 
         LaunchedEffect(effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                effect.collect { event ->
-                    when (event) {
-                        is LoginEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = event.snackbar)
-                        }
-                        LoginEffect.NavigateToDashboardAdmin -> {
-                            val intent = adminNavigation.navigateToJudgeActivity(context = this@LoginActivity)
-                            startActivity(intent)
-                        }
-                        LoginEffect.NavigateToDashboardCoordinator -> {
-                            val intent = coordinatorNavigation.navigateToCoordinator(context = this@LoginActivity)
-                            startActivity(intent)
-                        }
-                        LoginEffect.NavigateToDashboardJudge -> {
-                            val intent = judgeNavigation.navigateToGroupSelection(context = this@LoginActivity)
-                            startActivity(intent)
+                withContext(Dispatchers.Main.immediate) {
+                    effect.collect { event ->
+                        when (event) {
+                            is LoginEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = event.snackbar)
+                            }
+                            LoginEffect.NavigateToDashboardAdmin -> {
+                                val intent = adminNavigation.navigateToJudgeActivity(context = this@LoginActivity)
+                                startActivity(intent)
+                            }
+                            LoginEffect.NavigateToDashboardCoordinator -> {
+                                val intent = coordinatorNavigation.navigateToCoordinator(context = this@LoginActivity)
+                                startActivity(intent)
+                            }
+                            LoginEffect.NavigateToDashboardJudge -> {
+                                val intent = judgeNavigation.navigateToGroupSelection(context = this@LoginActivity)
+                                startActivity(intent)
+                            }
                         }
                     }
                 }

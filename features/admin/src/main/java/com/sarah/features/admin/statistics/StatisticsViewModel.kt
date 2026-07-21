@@ -6,11 +6,9 @@ import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveCompetitionStatisticsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,8 +16,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,12 +31,8 @@ class StatisticsViewModel @Inject constructor(
     private val _state = MutableStateFlow(StatisticsUiState())
     val state: StateFlow<StatisticsUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<StatisticsEffect>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
-    val effect get() = _effect.asSharedFlow()
+    private val _effect = Channel<StatisticsEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     init {
         observeActiveCompetition()
@@ -47,7 +42,11 @@ class StatisticsViewModel @Inject constructor(
             .onEach { stats ->
                 _state.update { it.copy(stats = stats, isLoading = false) }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_CRITICAL", "Error observing statistics: ${e.message}")
+                _state.update { it.copy(isLoading = false, isError = true, errorMessage = e.localizedMessage) }
+            }
             .launchIn(viewModelScope)
     }
 
@@ -68,6 +67,6 @@ class StatisticsViewModel @Inject constructor(
     }
 
     fun onNavigateBack() {
-        viewModelScope.launch { _effect.emit(StatisticsEffect.NavigateBack) }
+        _effect.trySend(StatisticsEffect.NavigateBack)
     }
 }

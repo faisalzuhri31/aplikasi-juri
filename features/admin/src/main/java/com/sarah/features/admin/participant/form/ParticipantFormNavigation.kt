@@ -12,6 +12,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -36,12 +38,14 @@ internal fun NavGraphBuilder.participantFormScreen(
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        is ParticipantFormEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.snackbar)
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is ParticipantFormEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = effect.snackbar)
+                            }
+                            ParticipantFormEffect.NavigateBack -> navController.popBackStack()
                         }
-                        ParticipantFormEffect.NavigateBack -> navController.popBackStack()
                     }
                 }
             }

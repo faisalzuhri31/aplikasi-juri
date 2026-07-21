@@ -15,12 +15,12 @@ class SubmitScoreUseCase @Inject constructor(
         score: Score,
     ): AppResult<String> {
         val invalidMovement = score.movements.entries.find { (_, value) ->
-            value % 4 != 0 || value !in 0..32
+            value !in 0..16
         }
         if (invalidMovement != null)
             return AppResult.Error.Validation(
                 field = ValidationField.SUBMIT_SCORE,
-                message = "Nilai harus kelipatan 4 dan maksimal 32"
+                message = "Nilai maksimal 16"
             )
 
         return repository.submitScore(competitionId, participantId, score)

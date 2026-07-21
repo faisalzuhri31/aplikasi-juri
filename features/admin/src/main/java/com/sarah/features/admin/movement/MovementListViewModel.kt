@@ -12,11 +12,9 @@ import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,8 +22,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,12 +44,8 @@ class MovementListViewModel @Inject constructor(
     private val _state = MutableStateFlow(MovementListUiState())
     val state: StateFlow<MovementListUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<MovementListEffect>(
-        replay = 1,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val effect get() = _effect.asSharedFlow()
+    private val _effect = Channel<MovementListEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     init {
         observeActiveCompetition()
@@ -61,17 +57,9 @@ class MovementListViewModel @Inject constructor(
                 _state.update { it.copy(movements = movements, isLoading = false) }
             }
             .catch { e ->
-                _state.update {
-                    it.copy(isLoading = false)
-                }
-                _effect.emit(
-                    MovementListEffect.ShowSnackbar(
-                        SnackbarData(
-                            message = e.localizedMessage ?: "Gagal memuat gerakan",
-                            type = SnackbarType.ERROR,
-                        )
-                    )
-                )
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_SILENT", "Error observing movements: ${e.message}")
+                _state.update { it.copy(isLoading = false) }
             }
             .launchIn(viewModelScope)
     }
@@ -88,8 +76,8 @@ class MovementListViewModel @Inject constructor(
         _state.update { it.copy(newMovementName = value) }
     }
 
-    fun onNavigateBack() = viewModelScope.launch {
-        _effect.emit(MovementListEffect.NavigateBack)
+    fun onNavigateBack() {
+        _effect.trySend(MovementListEffect.NavigateBack)
     }
 
     fun onAddMovement() {
@@ -115,7 +103,7 @@ class MovementListViewModel @Inject constructor(
                         it.copy(isAdding = false)
                     }
 
-                    _effect.emit(
+                    _effect.trySend(
                         MovementListEffect.ShowSnackbar(
                             SnackbarData(
                                 message = message,

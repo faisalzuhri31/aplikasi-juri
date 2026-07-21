@@ -1,5 +1,6 @@
 package com.sarah.features.judge.cabang
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,17 +13,16 @@ import com.sarah.domain.usecase.ObserveCabangUseCase
 import com.sarah.domain.usecase.ObserveMyScoresUseCase
 import com.sarah.domain.usecase.ObserveRoundsUseCase
 import com.sarah.domain.usecase.ObserveSessionUseCase
+import com.sarah.domain.usecase.ResetScoringCounterUseCase
 import com.sarah.domain.usecase.SetCabangReadyUseCase
 import com.sarah.features.judge.cabang.CabangSelectionEffect.ShowSnackbar
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,14 +31,17 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CabangSelectionViewModel @Inject constructor(
     private val setCabangReady: SetCabangReadyUseCase,
+    private val resetScoringCounter: ResetScoringCounterUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
     private val observeMyScores: ObserveMyScoresUseCase,
     private val observeRounds: ObserveRoundsUseCase,
@@ -51,14 +54,16 @@ class CabangSelectionViewModel @Inject constructor(
     private val _state = MutableStateFlow(CabangSelectionUiState())
     val state: StateFlow<CabangSelectionUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<CabangSelectionEffect>(
-        replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val effect = _effect.asSharedFlow()
+    private val _effect = Channel<CabangSelectionEffect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
 
     init {
-        val nav = savedStateHandle.toRoute<CabangSelectionNavigation>()
-        _state.update { it.copy(isBrowsing = nav.isBrowsing, currentGroupName = nav.groupId.orEmpty()) }
+        val nav = try {
+            savedStateHandle.toRoute<CabangSelectionNavigation>()
+        } catch (e: Exception) {
+            CabangSelectionNavigation()
+        }
+        _state.update { it.copy(currentGroupName = nav.groupId.orEmpty(), isBrowsing = nav.isBrowsing) }
 
         viewModelScope.launch {
             val user = getCurrentUser()
@@ -68,19 +73,29 @@ class CabangSelectionViewModel @Inject constructor(
             if (uid.isNotBlank()) {
                 observeMyScores(uid)
                     .onEach { scores ->
-                        val filteredScores = if (nav.isBrowsing && nav.groupId != null) {
-                            scores.filter { it.groupId == nav.groupId }
+                        val activeGroupId = _state.value.currentGroupName
+                        val filteredScores = if (activeGroupId.isNotBlank()) {
+                            scores.filter { it.groupId == activeGroupId }
                         } else {
-                            scores
+                            emptyList()
                         }
                         _state.update { it.copy(mySubmittedSessions = filteredScores.map { s -> s.sessionId }) }
+                    }
+                    .catch { e ->
+                        if (e is CancellationException) throw e
+                        Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
                     }
                     .launchIn(viewModelScope)
             }
         }
 
         observeActiveCompetition()
-            .onEach { competition -> _state.update { it.copy(activeCompetitionId = competition?.id) } }
+            .onEach { competition -> 
+                _state.update { it.copy(activeCompetitionId = competition?.id) }
+                competition?.id?.let { id ->
+                    viewModelScope.launch { resetScoringCounter(id) }
+                }
+            }
             .filterNotNull()
             .flatMapLatest { competition -> observeCabang(competition.id).map { competition.id to it } }
             .distinctUntilChanged()
@@ -94,10 +109,18 @@ class CabangSelectionViewModel @Inject constructor(
                                 newMap[cabang.id] = rounds.map { it.id }
                                 state.copy(cabangToRounds = newMap)
                             }
-                        }.launchIn(viewModelScope)
+                        }
+                        .catch { e ->
+                            if (e is CancellationException) throw e
+                            Log.e("FIRESTORE_SILENT", "Error observing rounds: ${e.message}")
+                        }
+                        .launchIn(viewModelScope)
                 }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error in cabang flow: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
@@ -106,15 +129,27 @@ class CabangSelectionViewModel @Inject constructor(
             .filterNotNull()
             .distinctUntilChanged()
             .onEach { session ->
+                val currentState = _state.value
                 _state.update { it.copy(session = session) }
-                if (!_state.value.isBrowsing && (session.phase == SessionPhase.SESSION_SELECTION ||
-                    session.phase == SessionPhase.PARTICIPANT_SELECTION ||
-                    session.phase == SessionPhase.SCORING)
-                ) {
-                    _effect.emit(CabangSelectionEffect.NavigateToSessionSelection(isBrowsing = false))
+
+                val shouldNavigate = !currentState.isBrowsing || currentState.isWaitingForKuorum
+
+                if (shouldNavigate) {
+                    if (session.phase == SessionPhase.SESSION_SELECTION && session.activeCabangId == currentState.selectedCabangId) {
+                        Log.d("NAV_SYNC", "Kuorum Cabang tercapai: NavigateToSessionSelection")
+                        _state.update { it.copy(isBrowsing = false, isWaitingForKuorum = false) }
+                        _effect.trySend(CabangSelectionEffect.NavigateToSessionSelection(
+                            isBrowsing = false,
+                            groupId = session.activeGroup,
+                            cabangId = session.activeCabangId
+                        ))
+                    }
                 }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e("FIRESTORE_SILENT", "Error observing session: ${e.message}")
+            }
             .launchIn(viewModelScope)
     }
 
@@ -123,17 +158,17 @@ class CabangSelectionViewModel @Inject constructor(
             is CabangSelectionEvent.OnReadyClick -> onReadyClick(event.cabangId)
             is CabangSelectionEvent.OnCabangClick -> {
                 viewModelScope.launch {
-                    val nav = savedStateHandle.toRoute<CabangSelectionNavigation>()
-                    _effect.emit(CabangSelectionEffect.NavigateToSessionSelection(
+                    val currentState = _state.value
+                    _effect.trySend(CabangSelectionEffect.NavigateToSessionSelection(
                         isBrowsing = true,
-                        groupId = nav.groupId,
+                        groupId = currentState.currentGroupName,
                         cabangId = event.cabangId
                     ))
                 }
             }
             is CabangSelectionEvent.ShowError -> {
                 viewModelScope.launch {
-                    _effect.emit(ShowSnackbar(SnackbarData(event.message, SnackbarType.ERROR)))
+                    _effect.trySend(ShowSnackbar(SnackbarData(event.message, SnackbarType.ERROR)))
                 }
             }
         }
@@ -144,7 +179,7 @@ class CabangSelectionViewModel @Inject constructor(
         val judgeUid = _state.value.currentUserUid
         if (judgeUid.isBlank() || _state.value.isReady(cabangId)) return
 
-        _state.update { it.copy(loadingCabangId = cabangId, isBrowsing = false) }
+        _state.update { it.copy(loadingCabangId = cabangId, isWaitingForKuorum = true, selectedCabangId = cabangId) }
 
         viewModelScope.launch {
             when (val result = setCabangReady(competitionId, judgeUid, cabangId)) {
@@ -152,10 +187,10 @@ class CabangSelectionViewModel @Inject constructor(
                     _state.update { it.copy(loadingCabangId = null) }
                 }
                 is AppResult.Error.Remote -> {
-                    _state.update { it.copy(loadingCabangId = null) }
-                    _effect.emit(ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
+                    _state.update { it.copy(loadingCabangId = null, isWaitingForKuorum = false) }
+                    _effect.trySend(ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
                 }
-                else -> _state.update { it.copy(loadingCabangId = null) }
+                else -> _state.update { it.copy(loadingCabangId = null, isWaitingForKuorum = false) }
             }
         }
     }

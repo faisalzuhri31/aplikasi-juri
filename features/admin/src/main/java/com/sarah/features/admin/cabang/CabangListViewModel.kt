@@ -2,7 +2,6 @@ package com.sarah.features.admin.cabang
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sarah.domain.model.Cabang
 import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.AddCabangUseCase
 import com.sarah.domain.usecase.DeleteCabangUseCase
@@ -12,19 +11,19 @@ import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,10 +38,8 @@ class CabangListViewModel @Inject constructor(
     private val _state = MutableStateFlow(CabangListUiState())
     val state: StateFlow<CabangListUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<CabangListEffect>(
-        replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
-    val effect get() = _effect.asSharedFlow()
+    private val _effect = Channel<CabangListEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     init {
         observeActiveCompetition()
@@ -51,8 +48,9 @@ class CabangListViewModel @Inject constructor(
             .flatMapLatest { competition -> observeCabang(competition.id) }
             .onEach { list -> _state.update { it.copy(cabangList = list, isLoading = false) } }
             .catch { e ->
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_SILENT", "Error observing cabang: ${e.message}")
                 _state.update { it.copy(isLoading = false) }
-                _effect.emit(CabangListEffect.ShowSnackbar(SnackbarData(e.localizedMessage ?: "Error", SnackbarType.ERROR)))
             }
             .launchIn(viewModelScope)
     }
@@ -63,7 +61,7 @@ class CabangListViewModel @Inject constructor(
             is CabangListEvent.OnDeleteClick -> onDeleteClick(event.cabangId)
             is CabangListEvent.OnCabangClick -> onCabangClick(event.cabangId)
             is CabangListEvent.OnNameChange -> onNameChange(event.name)
-            CabangListEvent.OnBackClick -> viewModelScope.launch { _effect.emit(CabangListEffect.NavigateBack) }
+            CabangListEvent.OnBackClick -> viewModelScope.launch { _effect.trySend(CabangListEffect.NavigateBack) }
         }
     }
 
@@ -81,7 +79,7 @@ class CabangListViewModel @Inject constructor(
                 is AppResult.Success -> _state.update { it.copy(isAdding = false, newName = "") }
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(isAdding = false) }
-                    _effect.emit(CabangListEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
+                    _effect.trySend(CabangListEffect.ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
                 }
                 else -> _state.update { it.copy(isAdding = false) }
             }
@@ -94,6 +92,6 @@ class CabangListViewModel @Inject constructor(
     }
 
     private fun onCabangClick(cabangId: String) {
-        viewModelScope.launch { _effect.emit(CabangListEffect.NavigateToRoundList(cabangId)) }
+        _effect.trySend(CabangListEffect.NavigateToRoundList(cabangId))
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.SignOutUseCase
+import com.sarah.uikit.util.cancelAllListenersAndSignOut
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +57,7 @@ class ProfileViewModel @Inject constructor(
 
     private fun onLogoutClick() {
         viewModelScope.launch {
-            signOut()
+            cancelAllListenersAndSignOut { signOut() }
             _effect.emit(ProfileEffect.NavigateToLogin)
         }
     }

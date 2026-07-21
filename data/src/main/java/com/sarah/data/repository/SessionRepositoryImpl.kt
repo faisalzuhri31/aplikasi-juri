@@ -36,6 +36,9 @@ class SessionRepositoryImpl @Inject constructor(
     ) =
         dataSource.nextMovement(competitionId, movementId, movementIndex)
 
+    override suspend fun resetScoringCounter(competitionId: String) =
+        dataSource.resetScoringCounter(competitionId)
+
     override suspend fun completeAndCascade(
         competitionId: String, group: String, cabangId: String, roundId: String,
         allRoundIdsInCabang: List<String>, allCabangIds: List<String>,

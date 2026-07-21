@@ -37,6 +37,8 @@ interface SessionRepository {
         movementIndex: Int
     ): AppResult<Unit>
 
+    suspend fun resetScoringCounter(competitionId: String): AppResult<Unit>
+
     suspend fun completeAndCascade(
         competitionId: String,
         group: String,

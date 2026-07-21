@@ -1,7 +1,6 @@
 package com.sarah.features.judge.groupselection
 
 import com.sarah.domain.model.Session
-import com.sarah.uikit.ui.component.SnackbarData
 
 data class GroupSelectionUiState(
     val groups: List<String> = emptyList(),
@@ -12,6 +11,7 @@ data class GroupSelectionUiState(
     val mySubmittedRoundsByGroup: Map<String, List<String>> = emptyMap(),
     val allRoundIds: List<String> = emptyList(),
     val isBrowsing: Boolean = false,
+    val isSession: Boolean = false,
 ) {
 
     fun isReady(group: String): Boolean {

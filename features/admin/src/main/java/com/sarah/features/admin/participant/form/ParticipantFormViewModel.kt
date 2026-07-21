@@ -9,12 +9,11 @@ import com.sarah.domain.usecase.AddParticipantUseCase
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,12 +27,8 @@ class ParticipantFormViewModel @Inject constructor(
     private val _state = MutableStateFlow(ParticipantFormUiState())
     val state: StateFlow<ParticipantFormUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<ParticipantFormEffect>(
-        replay = 1,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val effect get() = _effect.asSharedFlow()
+    private val _effect = Channel<ParticipantFormEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     private val competitionId: String = savedStateHandle
         .toRoute<ParticipantFormNavigation>()
@@ -65,7 +60,7 @@ class ParticipantFormViewModel @Inject constructor(
     }
 
     fun onNavigateBack() = viewModelScope.launch {
-        _effect.emit(ParticipantFormEffect.NavigateBack)
+        _effect.trySend(ParticipantFormEffect.NavigateBack)
     }
 
     fun onSaveClick() {
@@ -85,7 +80,7 @@ class ParticipantFormViewModel @Inject constructor(
             when (result) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isLoading = false) }
-                    _effect.emit(ParticipantFormEffect.NavigateBack)
+                    _effect.trySend(ParticipantFormEffect.NavigateBack)
                 }
 
                 is AppResult.Error -> {
@@ -97,7 +92,7 @@ class ParticipantFormViewModel @Inject constructor(
                     _state.update {
                         it.copy(isLoading = false)
                     }
-                    _effect.emit(
+                    _effect.trySend(
                         ParticipantFormEffect.ShowSnackbar(
                             SnackbarData(
                                 message = message,

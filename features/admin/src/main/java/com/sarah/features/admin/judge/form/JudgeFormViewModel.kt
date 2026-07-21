@@ -12,13 +12,12 @@ import com.sarah.features.admin.judge.enum.JudgeFormMode
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,13 +33,9 @@ class JudgeFormViewModel @Inject constructor(
     private val _state = MutableStateFlow(JudgeFormUiState())
     val state: StateFlow<JudgeFormUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<JudgeFormEffect>(
-        replay = 1,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    private val _effect = Channel<JudgeFormEffect>(Channel.BUFFERED)
 
-    val effect get() = _effect.asSharedFlow()
+    val effect get() = _effect.receiveAsFlow()
 
     private val uid: String? = savedStateHandle.toRoute<JudgeFormNavigation>().uid
 
@@ -114,7 +109,7 @@ class JudgeFormViewModel @Inject constructor(
     }
 
     fun onNavigateBack() = viewModelScope.launch {
-        _effect.emit(JudgeFormEffect.NavigateBack)
+        _effect.trySend(JudgeFormEffect.NavigateBack)
     }
 
     fun onSaveClick() {
@@ -164,7 +159,7 @@ class JudgeFormViewModel @Inject constructor(
             when (result) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isLoading = false) }
-                    _effect.emit(JudgeFormEffect.NavigateBack)
+                    _effect.trySend(JudgeFormEffect.NavigateBack)
                 }
 
                 is AppResult.Error -> {
@@ -177,7 +172,7 @@ class JudgeFormViewModel @Inject constructor(
                         it.copy(isLoading = false)
                     }
 
-                    _effect.emit(
+                    _effect.trySend(
                         JudgeFormEffect.ShowSnackbar(
                             SnackbarData(
                                 message = errorMessage,

@@ -13,6 +13,8 @@ import androidx.navigation.compose.composable
 import com.sarah.features.admin.movement.MovementListNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -35,20 +37,22 @@ internal fun NavGraphBuilder.roundListScreen(navController: NavController) {
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        is RoundListEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.data)
-                        }
-                        is RoundListEffect.NavigateToMovementList -> {
-                            navController.navigate(
-                                MovementListNavigation(
-                                    cabangId = effect.cabangId,
-                                    roundId = effect.roundId
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is RoundListEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = effect.data)
+                            }
+                            is RoundListEffect.NavigateToMovementList -> {
+                                navController.navigate(
+                                    MovementListNavigation(
+                                        cabangId = effect.cabangId,
+                                        roundId = effect.roundId
+                                    )
                                 )
-                            )
+                            }
+                            RoundListEffect.NavigateBack -> navController.popBackStack()
                         }
-                        RoundListEffect.NavigateBack -> navController.popBackStack()
                     }
                 }
             }

@@ -8,19 +8,18 @@ import com.sarah.domain.usecase.ObserveJudgesUseCase
 import com.sarah.domain.usecase.ObserveParticipantsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,19 +33,18 @@ class AdminDashboardViewModel @Inject constructor(
     private val _state = MutableStateFlow(AdminDashboardUiState())
     val state: StateFlow<AdminDashboardUiState> = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<AdminDashboardEffect>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
-    val effect get() = _effect.asSharedFlow()
+    private val _effect = Channel<AdminDashboardEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     init {
         observeActiveCompetition()
             .onEach { competition ->
                 _state.update { it.copy(competition = competition) }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_SILENT", "Error observing competition: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeActiveCompetition()
@@ -61,14 +59,20 @@ class AdminDashboardViewModel @Inject constructor(
                     )
                 }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
+            }
             .launchIn(viewModelScope)
 
         observeJudges()
             .onEach { judges ->
                 _state.update { it.copy(judgeCount = judges.size) }
             }
-            .catch { }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                android.util.Log.e("FIRESTORE_SILENT", "Error observing judges: ${e.message}")
+            }
             .launchIn(viewModelScope)
     }
 
@@ -83,18 +87,18 @@ class AdminDashboardViewModel @Inject constructor(
     }
 
     fun onJudgeListClick() {
-        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToJudgeList) }
+        _effect.trySend(AdminDashboardEffect.NavigateToJudgeList)
     }
 
     fun onParticipantListClick() {
-        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToParticipantList) }
+        _effect.trySend(AdminDashboardEffect.NavigateToParticipantList)
     }
 
     fun onCabangListClick() {
-        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToSessionList) }
+        _effect.trySend(AdminDashboardEffect.NavigateToSessionList)
     }
 
     fun onStatisticsClick() {
-        viewModelScope.launch { _effect.emit(AdminDashboardEffect.NavigateToStatistics) }
+        _effect.trySend(AdminDashboardEffect.NavigateToStatistics)
     }
 }

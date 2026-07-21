@@ -24,4 +24,5 @@ fun SessionDto.toDomain(): Session = Session(
     completedGroups = completedGroups,
     completedCabangByGroup = completedCabangByGroup,
     completedRoundsByCabangGroup = completedRoundsByCabangGroup,
+    scoredJudgesCountPerMovement = scoredJudgesCountPerMovement,
 )

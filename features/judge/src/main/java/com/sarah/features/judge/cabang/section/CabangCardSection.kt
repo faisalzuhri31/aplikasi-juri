@@ -38,18 +38,25 @@ internal fun CabangCard(
     isLoading: Boolean,
     onReadyClick: () -> Unit,
 ) {
+    val buttonText = when {
+        isCompleted || isSubmitted -> "Selesai"
+        isCurrentUserReady -> "Ready ($readyCount/$REQUIRED_JUDGE_COUNT)"
+        else -> "Siap ($readyCount/$REQUIRED_JUDGE_COUNT)"
+    }
+    val isEnabled = !isSubmitted && !isCompleted && !isLoading
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isCompleted)
+            containerColor = if (!isEnabled)
                 MaterialTheme.colorScheme.surfaceVariant
             else
                 MaterialTheme.colorScheme.surface,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 0.dp else 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (!isEnabled) 0.dp else 1.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (isCompleted) 0.5f else 1f),
+            .alpha(if (isEnabled) 1f else 0.5f),
     ) {
         Row(
             modifier = Modifier
@@ -66,7 +73,7 @@ internal fun CabangCard(
                 Icon(
                     imageVector = Icons.Rounded.SportsGymnastics,
                     contentDescription = null,
-                    tint = if (isCompleted)
+                    tint = if (!isEnabled)
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else
                         MaterialTheme.colorScheme.primary,
@@ -76,7 +83,7 @@ internal fun CabangCard(
                     text = cabang.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isCompleted)
+                    color = if (!isEnabled)
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else Color.Unspecified,
                 )
@@ -84,21 +91,11 @@ internal fun CabangCard(
 
             Button(
                 onClick = onReadyClick,
-                enabled = isSubmitted || isCompleted || (!isCurrentUserReady && !isLoading),
+                enabled = isEnabled,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = when {
-                        isCompleted -> MaterialTheme.colorScheme.surfaceVariant
-                        isSubmitted -> Color(0xFF1976D2)
-                        isCurrentUserReady -> Color(0xFF2E7D32)
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    disabledContainerColor = when {
-                        isCompleted -> MaterialTheme.colorScheme.surfaceVariant
-                        isSubmitted -> Color(0xFF1976D2)
-                        isCurrentUserReady -> Color(0xFF2E7D32)
-                        else -> MaterialTheme.colorScheme.onSurface.copy(0.12f)
-                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(0.12f),
                 ),
             ) {
                 if (isLoading) {
@@ -109,21 +106,16 @@ internal fun CabangCard(
                     )
                 } else {
                     Icon(
-                        imageVector = if (isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.HowToReg,
+                        imageVector = if (!isEnabled) Icons.Rounded.CheckCircle else Icons.Rounded.HowToReg,
                         contentDescription = null,
-                        tint = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                        tint = if (!isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                         modifier = Modifier
                             .size(16.dp)
                             .padding(end = 4.dp),
                     )
                     Text(
-                        text = when {
-                            isCompleted -> "Selesai"
-                            isSubmitted -> "Lihat"
-                            isCurrentUserReady -> "Ready ($readyCount/$REQUIRED_JUDGE_COUNT)"
-                            else -> "Siap ($readyCount/$REQUIRED_JUDGE_COUNT)"
-                        },
-                        color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                        text = buttonText,
+                        color = if (!isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                     )
                 }
             }

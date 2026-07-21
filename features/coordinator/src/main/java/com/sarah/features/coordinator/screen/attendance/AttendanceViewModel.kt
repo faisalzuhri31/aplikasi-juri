@@ -1,6 +1,5 @@
 package com.sarah.features.coordinator.screen.attendance
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sarah.domain.result.AppResult
@@ -12,8 +11,7 @@ import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +21,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -38,11 +37,8 @@ class AttendanceViewModel @Inject constructor(
     private val _state = MutableStateFlow(AttendanceUiState())
     val state: StateFlow<AttendanceUiState> = _state.asStateFlow()
 
-    val effect = MutableSharedFlow<AttendanceEffect>(
-        replay = 1,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    private val _effect = Channel<AttendanceEffect>(Channel.BUFFERED)
+    val effect get() = _effect.receiveAsFlow()
 
     private val processingIds = mutableSetOf<String>()
 
@@ -60,7 +56,7 @@ class AttendanceViewModel @Inject constructor(
                     it.copy(isLoading = false)
                 }
 
-                effect.emit(
+                _effect.trySend(
                     AttendanceEffect.ShowSnackbar(
                         SnackbarData(
                             message = e.localizedMessage ?: "Gagal memuat data peserta",
@@ -111,7 +107,7 @@ class AttendanceViewModel @Inject constructor(
 
             when(result) {
                 is AppResult.Success -> {
-                    effect.emit(
+                    _effect.trySend(
                         AttendanceEffect.ShowSnackbar(
                             SnackbarData(
                                 message = result.data,
@@ -128,7 +124,7 @@ class AttendanceViewModel @Inject constructor(
                         is AppResult.Error.Remote -> result.message
                     }
 
-                    effect.emit(
+                    _effect.trySend(
                         AttendanceEffect.ShowSnackbar(
                             SnackbarData(
                                 message = errorMessage,

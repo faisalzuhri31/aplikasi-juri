@@ -15,6 +15,8 @@ import com.sarah.features.judge.groupselection.GroupSelectionNavigation
 import com.sarah.features.judge.sessionselection.SessionSelectionNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -41,27 +43,42 @@ internal fun NavGraphBuilder.scoringScreen(navController: NavController) {
 
         LaunchedEffect(viewModel.effect, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-                viewModel.effect.collect { effect ->
-                    when (effect) {
-                        is ScoringEffect.ShowSnackbar -> {
-                            snackbarHostState.showSnackbar(data = effect.snackbar)
-                        }
-                        ScoringEffect.NavigateBackToGroupSelection -> navController.navigateUp()
-                        ScoringEffect.NavigateBackToSessionSelection -> navController.navigateUp()
-                        is ScoringEffect.NavigateToSessionSelection -> {
-                            navController.navigate(SessionSelectionNavigation(
-                                isBrowsing = effect.isBrowsing,
-                                groupId = effect.groupId
-                            ))
-                        }
-                        is ScoringEffect.NavigateToCabangSelection -> {
-                            navController.navigate(CabangSelectionNavigation(
-                                isBrowsing = effect.isBrowsing,
-                                groupId = effect.groupId
-                            ))
-                        }
-                        is ScoringEffect.NavigateToGroupSelection -> {
-                            navController.navigate(GroupSelectionNavigation(isBrowsing = effect.isBrowsing))
+                withContext(Dispatchers.Main.immediate) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            is ScoringEffect.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(data = effect.snackbar)
+                            }
+
+                            is ScoringEffect.NavigateToGroupSelection -> {
+                                navController.navigate(GroupSelectionNavigation(isBrowsing = true)) {
+                                    popUpTo<GroupSelectionNavigation> { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+
+                            is ScoringEffect.NavigateToCabangSelection -> {
+                                navController.navigate(
+                                    CabangSelectionNavigation(
+                                        groupId = effect.groupId,
+                                        isBrowsing = true
+                                    )
+                                ) {
+                                    popUpTo<GroupSelectionNavigation> { inclusive = false }
+                                }
+                            }
+
+                            is ScoringEffect.NavigateToSessionSelection -> {
+                                navController.navigate(
+                                    SessionSelectionNavigation(
+                                        groupId = effect.groupId,
+                                        cabangId = effect.cabangId,
+                                        isBrowsing = true
+                                    )
+                                ) {
+                                    popUpTo<GroupSelectionNavigation> { inclusive = false }
+                                }
+                            }
                         }
                     }
                 }
