@@ -29,4 +29,6 @@ interface UserRepository {
     ): AppResult<String>
 
     suspend fun updateJudgePassword(newPassword: String): AppResult<String>
+
+    suspend fun deleteJudge(uid: String, username: String): AppResult<String>
 }

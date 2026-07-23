@@ -31,8 +31,7 @@ import com.sarah.uikit.ui.component.JuriSnackbarHostState
 @Composable
 fun JudgeListScreen(
     state: JudgeListUiState,
-    onAddClick: () -> Unit,
-    onJudgeClick: (String) -> Unit,
+    onEvent: (JudgeListEvent) -> Unit,
     snackbarHostState: JuriSnackbarHostState,
 ) {
 
@@ -40,7 +39,7 @@ fun JudgeListScreen(
         Scaffold(
             floatingActionButton = {
                 FloatingActionButton(
-                    onClick = onAddClick,
+                    onClick = { onEvent(JudgeListEvent.OnAddClick) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = Color.White,
                     shape = RoundedCornerShape(size = 16.dp),
@@ -63,7 +62,8 @@ fun JudgeListScreen(
                     ) { judge ->
                         JudgeCard(
                             judge = judge,
-                            onClick = { onJudgeClick(judge.uid) },
+                            onClick = { onEvent(JudgeListEvent.OnJudgeClick(judge.uid)) },
+                            onDelete = { onEvent(JudgeListEvent.OnDeleteClick(judge.uid, judge.username)) }
                         )
                     }
                 }

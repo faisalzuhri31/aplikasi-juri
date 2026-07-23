@@ -57,4 +57,9 @@ interface ParticipantRepository {
     ): Flow<List<Score>>
 
     fun observeResults(competitionId: String, sessionId: String = ""): Flow<List<ParticipantResult>>
+
+    suspend fun deleteParticipant(
+        competitionId: String,
+        participantId: String
+    ): AppResult<String>
 }

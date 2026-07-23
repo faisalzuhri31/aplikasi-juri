@@ -140,4 +140,20 @@ class FirebaseUserDataSource @Inject constructor(
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal update password")
         }
     }
+
+    suspend fun deleteJudge(uid: String, username: String): AppResult<String> {
+        return try {
+            val batch = firestore.batch()
+            val userRef = firestore.collection(COLLECTION_USERS).document(uid)
+            val usernameRef = firestore.collection(COLLECTION_USERNAMES).document(username)
+
+            batch.delete(userRef)
+            batch.delete(usernameRef)
+
+            batch.commit().await()
+            AppResult.Success("Berhasil menghapus juri")
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus juri")
+        }
+    }
 }

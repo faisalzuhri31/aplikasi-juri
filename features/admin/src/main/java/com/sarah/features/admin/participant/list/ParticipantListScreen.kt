@@ -92,7 +92,10 @@ fun ParticipantListScreen(
                             items = state.filteredParticipants,
                             key = { it.id },
                         ) { participant ->
-                            ParticipantCard(participant)
+                            ParticipantCard(
+                                participant = participant,
+                                onDelete = { event(ParticipantListEvent.OnDeleteClick(participant.id)) }
+                            )
                         }
                     }
                 }

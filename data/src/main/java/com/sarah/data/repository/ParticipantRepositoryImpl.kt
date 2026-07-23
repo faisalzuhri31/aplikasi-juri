@@ -73,4 +73,9 @@ class ParticipantRepositoryImpl @Inject constructor(
         sessionId: String,
     ): Flow<List<ParticipantResult>> =
         dataSource.observeResults(competitionId, sessionId)
+
+    override suspend fun deleteParticipant(
+        competitionId: String,
+        participantId: String
+    ): AppResult<String> = dataSource.deleteParticipant(competitionId, participantId)
 }

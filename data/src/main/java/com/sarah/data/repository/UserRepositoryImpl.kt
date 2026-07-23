@@ -43,4 +43,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun updateJudgePassword(
         newPassword: String
     ): AppResult<String> = dataSource.updateJudgePassword(newPassword)
+
+    override suspend fun deleteJudge(uid: String, username: String): AppResult<String> =
+        dataSource.deleteJudge(uid, username)
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.AddMovementUseCase
+import com.sarah.domain.usecase.DeleteMovementUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveMovementsUseCase
 import com.sarah.uikit.ui.component.SnackbarData
@@ -34,6 +35,7 @@ class MovementListViewModel @Inject constructor(
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
     observeMovements: ObserveMovementsUseCase,
     private val addMovement: AddMovementUseCase,
+    private val deleteMovement: DeleteMovementUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -68,6 +70,7 @@ class MovementListViewModel @Inject constructor(
         when(event) {
             is MovementListEvent.OnNewMovementNameChange -> onNewMovementNameChange(event.value)
             is MovementListEvent.OnAddMovement -> onAddMovement()
+            is MovementListEvent.OnDeleteMovement -> onDeleteMovement(event.movementId)
             is MovementListEvent.OnNavigateBack -> onNavigateBack()
         }
     }
@@ -78,6 +81,13 @@ class MovementListViewModel @Inject constructor(
 
     fun onNavigateBack() {
         _effect.trySend(MovementListEffect.NavigateBack)
+    }
+
+    private fun onDeleteMovement(movementId: String) {
+        val competitionId = _state.value.competitionId ?: return
+        viewModelScope.launch {
+            deleteMovement(competitionId, cabangId, roundId, movementId)
+        }
     }
 
     fun onAddMovement() {

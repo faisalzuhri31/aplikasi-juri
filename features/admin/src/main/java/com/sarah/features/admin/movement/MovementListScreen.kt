@@ -98,7 +98,10 @@ fun MovementListScreen(
                     items = state.movements,
                     key = { it.id },
                 ) { movement ->
-                    MovementCard(movement)
+                    MovementCard(
+                        movement = movement,
+                        onDelete = { event(MovementListEvent.OnDeleteMovement(movement.id)) }
+                    )
                 }
             }
         }

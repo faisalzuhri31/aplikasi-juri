@@ -69,9 +69,31 @@ class FirebaseCompetitionDataSource @Inject constructor(
 
     suspend fun deleteCabang(competitionId: String, cabangId: String): AppResult<String> {
         return try {
-            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
-                .collection(COLLECTION_CABANG).document(cabangId).delete().await()
-            AppResult.Success(data = "Berhasil menghapus cabang")
+            val cabangRef = firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId)
+
+            // 1. Ambil semua rounds di bawah cabang ini
+            val roundsSnapshot = cabangRef.collection(COLLECTION_ROUNDS).get().await()
+            val batch = firestore.batch()
+
+            for (roundDoc in roundsSnapshot.documents) {
+                // 2. Ambil semua movements di bawah setiap round
+                val movementsSnapshot = roundDoc.reference.collection(COLLECTION_MOVEMENTS).get().await()
+                for (movementDoc in movementsSnapshot.documents) {
+                    // 3. Tambahkan hapus movement ke batch
+                    batch.delete(movementDoc.reference)
+                }
+                // 4. Tambahkan hapus round ke batch
+                batch.delete(roundDoc.reference)
+            }
+
+            // 5. Tambahkan hapus cabang ke batch
+            batch.delete(cabangRef)
+
+            // 6. Commit sekali, atomik — semua terhapus bersama atau tidak sama sekali
+            batch.commit().await()
+
+            AppResult.Success(data = "Berhasil menghapus cabang dan seluruh data terkait")
         } catch (e: Exception) {
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus cabang")
         }
@@ -134,10 +156,26 @@ class FirebaseCompetitionDataSource @Inject constructor(
         roundId: String
     ): AppResult<String> {
         return try {
-            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+            val roundRef = firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
                 .collection(COLLECTION_CABANG).document(cabangId)
-                .collection(COLLECTION_ROUNDS).document(roundId).delete().await()
-            AppResult.Success(data = "Berhasil menghapus sesi")
+                .collection(COLLECTION_ROUNDS).document(roundId)
+
+            // 1. Ambil semua movements di bawah round ini
+            val movementsSnapshot = roundRef.collection(COLLECTION_MOVEMENTS).get().await()
+            val batch = firestore.batch()
+
+            for (movementDoc in movementsSnapshot.documents) {
+                // 2. Tambahkan hapus movement ke batch
+                batch.delete(movementDoc.reference)
+            }
+
+            // 3. Tambahkan hapus round ke batch
+            batch.delete(roundRef)
+
+            // 4. Commit sekali, atomik — semua terhapus bersama atau tidak sama sekali
+            batch.commit().await()
+
+            AppResult.Success(data = "Berhasil menghapus sesi dan seluruh data terkait")
         } catch (e: Exception) {
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus sesi")
         }

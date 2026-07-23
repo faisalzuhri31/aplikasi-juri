@@ -354,4 +354,33 @@ class FirebaseParticipantDataSource @Inject constructor(
         
         combine(scoreFlows) { it.toList().flatten() }
     }
+
+    suspend fun deleteParticipant(
+        competitionId: String,
+        participantId: String
+    ): AppResult<String> {
+        return try {
+            val participantRef = firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_PARTICIPANTS).document(participantId)
+
+            // 1. Ambil semua scores di bawah participant ini
+            val scoresSnapshot = participantRef.collection(COLLECTION_SCORES).get().await()
+            val batch = firestore.batch()
+
+            for (scoreDoc in scoresSnapshot.documents) {
+                // 2. Tambahkan hapus score ke batch
+                batch.delete(scoreDoc.reference)
+            }
+
+            // 3. Tambahkan hapus participant ke batch
+            batch.delete(participantRef)
+
+            // 4. Commit sekali, atomik
+            batch.commit().await()
+
+            AppResult.Success(data = "Berhasil menghapus peserta dan seluruh data terkait")
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus peserta")
+        }
+    }
 }

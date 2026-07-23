@@ -31,8 +31,7 @@ internal fun NavGraphBuilder.judgeListScreen(
 
         JudgeListScreen(
             state = state,
-            onAddClick = viewModel::onAddClick,
-            onJudgeClick = viewModel::onJudgeClick,
+            onEvent = viewModel::onEvent,
             snackbarHostState = snackbarHostState,
         )
 
