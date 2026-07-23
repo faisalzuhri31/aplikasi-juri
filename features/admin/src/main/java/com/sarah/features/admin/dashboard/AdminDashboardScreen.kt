@@ -135,28 +135,6 @@ fun AdminDashboardScreen(
 
             item {
                 AdminMenuCard(
-                    title = "Daftar Gerakan",
-                    description = "Atur gerakan yang akan dinilai",
-                    icon = Icons.AutoMirrored.Rounded.DirectionsRun,
-                    iconBgColor = Color(0xFFFFF3E0),
-                    iconColor = Color(0xFFE65100),
-                    onClick = { event(AdminDashboardEvent.OnMovementListClick) }
-                )
-            }
-
-            item {
-                AdminMenuCard(
-                    title = "Manajemen Sesi",
-                    description = "Kelola sesi penilaian (Pemanasan, dll)",
-                    icon = Icons.Rounded.EmojiEvents,
-                    iconBgColor = Color(0xFFF3E5F5),
-                    iconColor = Color(0xFF6A1B9A),
-                    onClick = { event(AdminDashboardEvent.OnSessionListClick) }
-                )
-            }
-
-            item {
-                AdminMenuCard(
                     title = "Statistik Nilai",
                     description = "Lihat nilai peserta secara realtime",
                     icon = Icons.Rounded.BarChart,

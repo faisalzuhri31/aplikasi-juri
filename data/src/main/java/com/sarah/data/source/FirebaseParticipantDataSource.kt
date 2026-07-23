@@ -218,7 +218,7 @@ class FirebaseParticipantDataSource @Inject constructor(
                                 return@addSnapshotListener
                             }
                             val scores = snapshot?.documents
-                                ?.mapNotNull { it.toObject(ScoreDto::class.java)?.toDomain() }
+                                ?.mapNotNull { it.toObject(ScoreDto::class.java)?.toDomain()?.copy(participantId = participant.id) }
                                 ?: emptyList()
 
                             android.util.Log.d("STATS_DEBUG", "Fetched direct scores for ${participant.name}: ${scores.size}")
@@ -320,5 +320,38 @@ class FirebaseParticipantDataSource @Inject constructor(
                 trySend(results)
             }
         awaitClose { listener.remove() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeGroupRanking(
+        competitionId: String,
+        groupId: String
+    ): Flow<List<Score>> = observeParticipantsByGroup(competitionId, groupId).flatMapLatest { participants ->
+        if (participants.isEmpty()) return@flatMapLatest flowOf(emptyList())
+        
+        val scoreFlows = participants.map { participant ->
+            callbackFlow {
+                val listener = firestore
+                    .collection(COLLECTION_COMPETITIONS)
+                    .document(competitionId)
+                    .collection(COLLECTION_PARTICIPANTS)
+                    .document(participant.id)
+                    .collection(COLLECTION_SCORES)
+                    .whereEqualTo("isSubmitted", true)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            trySend(emptyList())
+                            return@addSnapshotListener
+                        }
+                        val scores = snapshot?.documents
+                            ?.mapNotNull { it.toObject(ScoreDto::class.java)?.toDomain()?.copy(participantId = participant.id) }
+                            ?: emptyList()
+                        trySend(scores)
+                    }
+                awaitClose { listener.remove() }
+            }
+        }
+        
+        combine(scoreFlows) { it.toList().flatten() }
     }
 }

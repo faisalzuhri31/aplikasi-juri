@@ -45,9 +45,6 @@ internal fun NavGraphBuilder.adminDashboardScreen(navController: NavController) 
                             AdminDashboardEffect.NavigateToParticipantList -> navController.navigate(
                                 ParticipantListNavigation
                             )
-                            AdminDashboardEffect.NavigateToMovementList -> navController.navigate(
-                                MovementListNavigation
-                            )
                             AdminDashboardEffect.NavigateToStatistics -> {
                                 navController.navigate(StatisticsNavigation)
                             }

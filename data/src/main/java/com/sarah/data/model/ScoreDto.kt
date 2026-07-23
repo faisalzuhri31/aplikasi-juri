@@ -13,6 +13,7 @@ data class ScoreDto(
     val sessionId: String = "",
     val movements: Map<String, Int> = emptyMap(),
     val totalError: Int = 0,
+    val finalScore: Double = 0.0,
     @get:PropertyName("isSubmitted")
     @set:PropertyName("isSubmitted")
     var isSubmitted: Boolean = false,

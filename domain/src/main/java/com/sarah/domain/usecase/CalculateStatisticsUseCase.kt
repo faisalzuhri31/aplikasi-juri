@@ -29,9 +29,9 @@ class CalculateStatisticsUseCase @Inject constructor() {
                     println("STATS_CALC:   Round=${round.name}, found ${judgeScores.size} scores: $errors")
                     
                     val avgError = calculateAverageError(errors)
-                    val score = if (errors.isEmpty()) 0.0 else (16.0 - avgError).coerceAtLeast(0.0)
+                    val score = if (errors.isEmpty()) 0.0 else (64.0 - avgError).coerceAtLeast(0.0)
                     
-                    println("STATS_CALC:   Formula: 16 - $avgError = $score")
+                    println("STATS_CALC:   Formula: 64 - $avgError = $score")
                     
                     RoundResult(
                         roundId = round.id,
@@ -41,9 +41,8 @@ class CalculateStatisticsUseCase @Inject constructor() {
                     )
                 }
                 
-                val totalAvgError = roundResults.sumOf { if (it.judgeErrors.isEmpty()) 0.0 else calculateAverageError(it.judgeErrors) }
-                val hasAnyScores = roundResults.any { it.judgeErrors.isNotEmpty() }
-                val branchTotalScore = if (hasAnyScores) (16.0 - totalAvgError).coerceAtLeast(0.0) else 0.0
+                // Assuming 5 rounds per branch for a total of 320 points
+                val branchTotalScore = roundResults.sumOf { it.score }
                 
                 println("STATS_CALC:   Final Branch Score for ${participant.name}: $branchTotalScore")
                 

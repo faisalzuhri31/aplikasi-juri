@@ -7,6 +7,7 @@ data class Score(
     val sessionId: String,
     val movements: Map<String, Int>,
     val totalError: Int,
+    val finalScore: Double,
     val isSubmitted: Boolean,
     val submittedAt: Long?,
     val groupId: String,

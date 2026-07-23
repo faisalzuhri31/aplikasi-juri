@@ -252,18 +252,25 @@ private fun AllAroundRankCard(result: ParticipantAllAroundResult) {
         name = result.participant.name,
         group = result.participant.group,
         scoreLabel = "Total Skor",
-        scoreValue = String.format("%.2f", result.totalScore)
+        scoreValue = String.format("%.1f", result.totalScore),
+        secondaryInfo = null,
+        isSubmitted = result.totalScore > 0
     )
 }
 
 @Composable
 private fun BranchRankCard(result: ParticipantBranchResult) {
+    val hasScores = result.roundResults.any { it.judgeErrors.isNotEmpty() }
+    val totalError = if (hasScores) result.roundResults.sumOf { it.judgeErrors.average().takeIf { !it.isNaN() } ?: 0.0 } else 0.0
+    
     RankCard(
         rank = result.rank,
         name = result.participant.name,
         group = result.participant.group,
         scoreLabel = "Skor Akhir",
-        scoreValue = String.format("%.2f", result.finalScore)
+        scoreValue = String.format("%.1f", result.finalScore),
+        secondaryInfo = if (hasScores) "Total Err: ${String.format("%.1f", totalError)}" else "Menunggu Penilaian",
+        isSubmitted = hasScores
     )
 }
 
@@ -273,7 +280,9 @@ private fun RankCard(
     name: String,
     group: String,
     scoreLabel: String,
-    scoreValue: String
+    scoreValue: String,
+    secondaryInfo: String? = null,
+    isSubmitted: Boolean = true
 ) {
     val rankColor = when (rank) {
         1 -> Color(0xFFD4A017)
@@ -318,11 +327,21 @@ private fun RankCard(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (isSubmitted) {
+                        Text(
+                            text = " ✓",
+                            color = Color(0xFF4CAF50),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
                 Text(
                     text = group,
                     style = MaterialTheme.typography.bodySmall,
@@ -342,6 +361,15 @@ private fun RankCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                secondaryInfo?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
             }
         }
     }

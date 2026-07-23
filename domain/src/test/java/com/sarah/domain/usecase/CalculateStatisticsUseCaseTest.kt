@@ -126,7 +126,7 @@ class CalculateStatisticsUseCaseTest {
 
     private fun createScore(pId: String, rId: String, error: Int) = Score(
         judgeId = "j", judgeName = "n", judgeNumber = 1, sessionId = rId, 
-        movements = emptyMap(), totalError = error, isSubmitted = true, 
+        movements = emptyMap(), totalError = error, finalScore = 320.0 - error, isSubmitted = true,
         submittedAt = 0L, groupId = "g", participantId = pId, competitionId = "c"
     )
 }
