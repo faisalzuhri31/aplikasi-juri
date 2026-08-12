@@ -38,21 +38,6 @@ fun AdminDashboardScreen(
         modifier = Modifier
             .fillMaxSize(),
     ) {
-        state.competition?.let { competition ->
-            Surface(
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-            ) {
-                Text(
-                    text = competition.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-        }
-
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -7,7 +7,6 @@ import java.util.Date
 data class CompetitionDto(
     @DocumentId
     val id: String = "",
-    val name: String = "",
     val date: Date? = null,
     @get:PropertyName("isActive")
     @set:PropertyName("isActive")
