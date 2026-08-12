@@ -10,14 +10,6 @@ class SessionRepositoryImpl @Inject constructor(
     private val dataSource: FirebaseSessionDataSource,
 ) : SessionRepository {
     override fun observeSession(competitionId: String) = dataSource.observeSession(competitionId)
-    override suspend fun setGroupReady(competitionId: String, judgeUid: String, group: String) =
-        dataSource.setGroupReady(competitionId, judgeUid, group)
-
-    override suspend fun setCabangReady(competitionId: String, judgeUid: String, cabangId: String) =
-        dataSource.setCabangReady(competitionId, judgeUid, cabangId)
-
-    override suspend fun setSessionReady(competitionId: String, judgeUid: String, roundId: String) =
-        dataSource.setSessionReady(competitionId, judgeUid, roundId)
 
     override suspend fun claimParticipant(
         competitionId: String,
@@ -25,16 +17,6 @@ class SessionRepositoryImpl @Inject constructor(
         participantId: String
     ) =
         dataSource.claimParticipant(competitionId, judgeUid, participantId)
-
-    override suspend fun setMovementReady(competitionId: String, judgeUid: String) =
-        dataSource.setMovementReady(competitionId, judgeUid)
-
-    override suspend fun nextMovement(
-        competitionId: String,
-        movementId: String,
-        movementIndex: Int
-    ) =
-        dataSource.nextMovement(competitionId, movementId, movementIndex)
 
     override suspend fun resetScoringCounter(competitionId: String) =
         dataSource.resetScoringCounter(competitionId)

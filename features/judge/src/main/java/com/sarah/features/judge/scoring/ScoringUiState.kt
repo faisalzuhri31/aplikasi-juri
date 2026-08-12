@@ -15,26 +15,20 @@ data class ScoringUiState(
     val isSubmitted: Boolean = false,
     val isCurrentMovementSaved: Boolean = false,
     val currentRoundId: String = "",
+    val showConfirmBackDialog: Boolean = false,
+    val scoredMovementIds: Set<String> = emptySet(),
+    val remainingMovements: List<Movement> = emptyList(),
+    val currentMovementIndex: Int = 0,
 ) {
     val currentMovement: Movement?
-        get() = movements.getOrNull(session?.currentMovementIndex ?: 0)
+        get() = movements.getOrNull(currentMovementIndex)
 
     val totalError: Int
         get() = scoreInputs.values.sum()
-
-    val isCurrentUserReady: Boolean
-        get() = session?.readyJudges?.contains(currentUserUid) == true
-
-    val readyCount: Int
-        get() = if (isLastMovement && isSubmitted) {
-            session?.scoredJudgesCountPerMovement?.get(currentRoundId) ?: 0
-        } else {
-            session?.readyJudges?.size ?: 0
-        }
 
     val isCurrentMovementScored: Boolean
         get() = currentMovement?.id?.let { scoreInputs.containsKey(it) } == true
 
     val isLastMovement: Boolean
-        get() = movements.isNotEmpty() && (session?.currentMovementIndex ?: 0) == movements.size - 1
+        get() = movements.isNotEmpty() && currentMovementIndex == movements.size - 1
 }

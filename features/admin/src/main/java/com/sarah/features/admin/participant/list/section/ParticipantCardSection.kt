@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.model.Participant
 
 @Composable
@@ -71,13 +70,13 @@ internal fun ParticipantCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Dinilai ${participant.scoredJudgeCount}/$REQUIRED_JUDGE_COUNT juri",
+                    text = "Dinilai ${participant.scoredJudgeCount}/3 juri",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             LinearProgressIndicator(
-                progress = { (participant.scoredJudgeCount / REQUIRED_JUDGE_COUNT.toFloat()).coerceIn(0f, 1f) },
+                progress = { (participant.scoredJudgeCount / 3f).coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
@@ -85,7 +84,7 @@ internal fun ParticipantCard(
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
 
-            if (participant.scoredJudgeCount >= REQUIRED_JUDGE_COUNT) {
+            if (participant.scoredJudgeCount >= 3) {
                 Text(
                     text = "Sudah dinilai lengkap",
                     style = MaterialTheme.typography.labelMedium,

@@ -6,35 +6,11 @@ import kotlinx.coroutines.flow.Flow
 
 interface SessionRepository {
     fun observeSession(competitionId: String): Flow<Session?>
-    suspend fun setGroupReady(
-        competitionId: String,
-        judgeUid: String,
-        group: String
-    ): AppResult<Unit>
-
-    suspend fun setCabangReady(
-        competitionId: String,
-        judgeUid: String,
-        cabangId: String
-    ): AppResult<Unit>
-
-    suspend fun setSessionReady(
-        competitionId: String,
-        judgeUid: String,
-        roundId: String
-    ): AppResult<Unit>
 
     suspend fun claimParticipant(
         competitionId: String,
         judgeUid: String,
         participantId: String
-    ): AppResult<Unit>
-
-    suspend fun setMovementReady(competitionId: String, judgeUid: String): AppResult<Unit>
-    suspend fun nextMovement(
-        competitionId: String,
-        movementId: String,
-        movementIndex: Int
     ): AppResult<Unit>
 
     suspend fun resetScoringCounter(competitionId: String): AppResult<Unit>

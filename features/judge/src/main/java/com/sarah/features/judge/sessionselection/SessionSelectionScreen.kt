@@ -15,8 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
-import com.sarah.features.judge.groupselection.section.ReadyProgressBar
 import com.sarah.features.judge.sessionselection.section.SessionCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
@@ -33,18 +31,13 @@ fun SessionSelectionScreen(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
-            ReadyProgressBar(
-                readyCount = state.readyCount,
-                total = REQUIRED_JUDGE_COUNT,
-            )
-
             if (state.sessions.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Belum ada sesi terdaftar",
+                        text = "Belum ada sesi penilaian",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -55,20 +48,15 @@ fun SessionSelectionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.sessions) { session ->
-                        val isSubmitted = state.isSubmitted(session.id)
-                        val isCompleted = state.isSessionCompleted(session.id)
                         SessionCard(
                             round = session,
-                            isCurrentUserReady = state.isReady(session.id),
-                            isSubmitted = isSubmitted,
-                            isCompleted = isCompleted,
-                            readyCount = state.getReadyCountFor(session.id),
-                            isLoading = state.loadingSessionId == session.id,
-                            onReadyClick = {
-                                if (isCompleted) {
-                                    event(SessionSelectionEvent.ShowError("Sesi ini sudah selesai dinilai untuk kelompok & cabang ini"))
+                            isSubmitted = state.isSubmitted(session.id),
+                            isCompleted = state.isSessionCompleted(session.id),
+                            onSessionClick = { 
+                                if (state.isSessionCompleted(session.id)) {
+                                    event(SessionSelectionEvent.ShowError("Sesi ini sudah selesai dinilai"))
                                 } else {
-                                    event(SessionSelectionEvent.OnReadyClick(session.id))
+                                    event(SessionSelectionEvent.OnSessionClick(session.id))
                                 }
                             },
                         )
@@ -80,7 +68,7 @@ fun SessionSelectionScreen(
         JuriSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
-                .align(alignment = Alignment.TopCenter)
+                .align(Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         )
     }

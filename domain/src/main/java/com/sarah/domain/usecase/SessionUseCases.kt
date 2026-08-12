@@ -13,16 +13,6 @@ class ObserveSessionUseCase @Inject constructor(
         repository.observeSession(competitionId)
 }
 
-class SetGroupReadyUseCase @Inject constructor(
-    private val repository: SessionRepository,
-) {
-    suspend operator fun invoke(
-        competitionId: String,
-        judgeUid: String,
-        group: String,
-    ): AppResult<Unit> = repository.setGroupReady(competitionId, judgeUid, group)
-}
-
 class ClaimParticipantUseCase @Inject constructor(
     private val repository: SessionRepository,
 ) {
@@ -31,23 +21,4 @@ class ClaimParticipantUseCase @Inject constructor(
         judgeUid: String,
         participantId: String,
     ): AppResult<Unit> = repository.claimParticipant(competitionId, judgeUid, participantId)
-}
-
-class SetMovementReadyUseCase @Inject constructor(
-    private val repository: SessionRepository,
-) {
-    suspend operator fun invoke(
-        competitionId: String,
-        judgeUid: String,
-    ): AppResult<Unit> = repository.setMovementReady(competitionId, judgeUid)
-}
-
-class NextMovementUseCase @Inject constructor(
-    private val repository: SessionRepository,
-) {
-    suspend operator fun invoke(
-        competitionId: String,
-        movementId: String,
-        movementIndex: Int,
-    ): AppResult<Unit> = repository.nextMovement(competitionId, movementId, movementIndex)
 }

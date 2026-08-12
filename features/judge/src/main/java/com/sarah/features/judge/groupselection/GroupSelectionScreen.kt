@@ -15,9 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.features.judge.groupselection.section.GroupCard
-import com.sarah.features.judge.groupselection.section.ReadyProgressBar
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
@@ -33,13 +31,6 @@ fun GroupSelectionScreen(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
-            state.session?.let { _ ->
-                ReadyProgressBar(
-                    readyCount = state.readyCount,
-                    total = REQUIRED_JUDGE_COUNT,
-                )
-            }
-
             if (state.groups.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -60,16 +51,13 @@ fun GroupSelectionScreen(
                         val isCompleted = state.isGroupCompleted(group)
                         GroupCard(
                             group = group,
-                            isCurrentUserReady = state.isReady(group),
                             isSubmitted = state.isSubmitted(group),
                             isCompleted = isCompleted,
-                            readyCount = state.getReadyCountFor(group),
-                            isLoading = state.loadingGroup == group,
-                            onReadyClick = { 
+                            onGroupClick = { 
                                 if (isCompleted) {
                                     event(GroupSelectionEvent.ShowError("Kelompok ini sudah selesai dinilai"))
                                 } else {
-                                    event(GroupSelectionEvent.OnReadyClick(group))
+                                    event(GroupSelectionEvent.OnGroupClick(group))
                                 }
                             },
                         )
@@ -81,7 +69,7 @@ fun GroupSelectionScreen(
         JuriSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
-                .align(alignment = Alignment.TopCenter)
+                .align(Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         )
     }

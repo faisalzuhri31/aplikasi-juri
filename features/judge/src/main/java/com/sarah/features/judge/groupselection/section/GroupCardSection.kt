@@ -9,12 +9,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,20 +23,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 
 @Composable
 internal fun GroupCard(
     group: String,
-    isCurrentUserReady: Boolean,
     isSubmitted: Boolean,
     isCompleted: Boolean,
-    readyCount: Int,
-    isLoading: Boolean,
-    onReadyClick: () -> Unit,
+    onGroupClick: () -> Unit,
 ) {
     Card(
-        onClick = onReadyClick,
+        onClick = onGroupClick,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isCompleted)
@@ -83,47 +77,28 @@ internal fun GroupCard(
             }
 
             Button(
-                onClick = onReadyClick,
-                enabled = !isCompleted && !isSubmitted && !isCurrentUserReady && !isLoading,
+                onClick = onGroupClick,
+                enabled = !isCompleted && !isSubmitted,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = when {
-                        isCurrentUserReady -> Color(0xFF2E7D32)
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    disabledContainerColor = when {
-                        isCompleted || isSubmitted -> MaterialTheme.colorScheme.onSurface.copy(0.12f)
-                        isCurrentUserReady -> Color(0xFF2E7D32)
-                        else -> MaterialTheme.colorScheme.onSurface.copy(0.12f)
-                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(0.12f),
                 ),
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
+                if (isCompleted || isSubmitted) {
                     Icon(
-                        imageVector = if (isCompleted || isSubmitted) Icons.Rounded.CheckCircle else Icons.Rounded.HowToReg,
+                        imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = if (isCompleted || isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                         modifier = Modifier
                             .size(16.dp)
                             .padding(end = 4.dp),
                     )
-                    Text(
-                        text = when {
-                            isCompleted || isSubmitted -> "Selesai"
-                            isCurrentUserReady -> "Ready ($readyCount/$REQUIRED_JUDGE_COUNT)"
-                            else -> "Siap ($readyCount/$REQUIRED_JUDGE_COUNT)"
-                        },
-                        color = if (isCompleted || isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
-                    )
                 }
+                Text(
+                    text = if (isCompleted || isSubmitted) "Selesai" else "Pilih",
+                    color = if (isCompleted || isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                )
             }
         }
     }
 }
-

@@ -1,9 +1,11 @@
 package com.sarah.features.judge.scoring
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,14 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,13 +31,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.features.judge.scoring.section.CurrentMovementCard
-import com.sarah.features.judge.scoring.section.ReadyProgressBar
 import com.sarah.features.judge.scoring.section.TotalErrorCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
@@ -46,6 +47,10 @@ fun ScoringScreen(
     event: (ScoringEvent) -> Unit,
     snackbarHostState: JuriSnackbarHostState,
 ) {
+    BackHandler(enabled = !state.isSubmitted) {
+        event(ScoringEvent.OnBackPressed)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier
             .fillMaxSize()
@@ -69,13 +74,6 @@ fun ScoringScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
-
-            if (!state.isLastMovement) {
-                ReadyProgressBar(
-                    readyCount = state.readyCount,
-                    total = REQUIRED_JUDGE_COUNT,
-                )
-            }
 
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
@@ -103,55 +101,40 @@ fun ScoringScreen(
                 }
 
                 item(key = "actions") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val isLastMovement = state.isLastMovement
-                        val isCurrentUserReady = state.isCurrentUserReady
-                        val isCurrentMovementScored = state.isCurrentMovementScored
-                        val isSubmitted = state.isSubmitted
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = { event(ScoringEvent.OnPreviousUnscored) },
+                            enabled = state.currentMovementIndex > 0,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.ChevronLeft, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Sebelumnya")
+                        }
 
                         Button(
                             onClick = {
-                                if (isLastMovement) {
+                                if (state.remainingMovements.isEmpty()) {
                                     event(ScoringEvent.OnNextStepClick)
                                 } else {
-                                    event(ScoringEvent.OnReadyToNextClick)
+                                    event(ScoringEvent.OnNextUnscored)
                                 }
                             },
-                            enabled = !isSubmitted && ((isLastMovement && state.isCurrentMovementSaved) ||
-                                    (!isLastMovement && !isCurrentUserReady && isCurrentMovementScored)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp),
-                            shape = RoundedCornerShape(14.dp),
+                            enabled = !state.isSubmitted && !state.isInputLoading,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if ((!isLastMovement && isCurrentUserReady) || isSubmitted)
-                                    Color(0xFF2E7D32)
-                                else MaterialTheme.colorScheme.secondary,
-                                disabledContainerColor = if (isSubmitted || (!isLastMovement && isCurrentUserReady))
-                                    Color(0xFF2E7D32).copy(alpha = 0.6f)
-                                else MaterialTheme.colorScheme.onSurface.copy(0.12f),
-                                disabledContentColor = if (isSubmitted || (!isLastMovement && isCurrentUserReady))
-                                    Color.White
-                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            ),
-                        ) {
-                            if (!isLastMovement || isSubmitted) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .padding(end = 4.dp),
-                                )
-                            }
-                            Text(
-                                text = when {
-                                    isSubmitted || isCurrentUserReady -> "Menunggu juri lain... (${state.readyCount}/$REQUIRED_JUDGE_COUNT)"
-                                    isLastMovement -> "Selesai & Lanjut"
-                                    else -> "Ready to Next"
-                                },
-                                fontWeight = FontWeight.SemiBold,
+                                containerColor = if (state.remainingMovements.isEmpty())
+                                    Color(0xFF2E7D32) else MaterialTheme.colorScheme.secondary
                             )
+                        ) {
+                            Text(if (state.remainingMovements.isEmpty()) "Selesai" else "Berikutnya")
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.Rounded.ChevronRight, null, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -167,5 +150,38 @@ fun ScoringScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         )
+
+        if (state.showConfirmBackDialog) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = {
+                    Text(
+                        text = "Lanjutkan Penilaian",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Apakah Anda ingin melanjutkan penilaian?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { event(ScoringEvent.OnConfirmContinue) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("OK", fontWeight = FontWeight.SemiBold)
+                    }
+                },
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+                containerColor = MaterialTheme.colorScheme.surface,
+                textContentColor = MaterialTheme.colorScheme.onSurface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }

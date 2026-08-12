@@ -5,8 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.sarah.domain.enum.SessionPhase
-import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveCabangUseCase
@@ -14,7 +12,6 @@ import com.sarah.domain.usecase.ObserveMyScoresUseCase
 import com.sarah.domain.usecase.ObserveRoundsUseCase
 import com.sarah.domain.usecase.ObserveSessionUseCase
 import com.sarah.domain.usecase.ResetScoringCounterUseCase
-import com.sarah.domain.usecase.SetCabangReadyUseCase
 import com.sarah.features.judge.cabang.CabangSelectionEffect.ShowSnackbar
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
@@ -40,13 +37,12 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CabangSelectionViewModel @Inject constructor(
-    private val setCabangReady: SetCabangReadyUseCase,
     private val resetScoringCounter: ResetScoringCounterUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
     private val observeMyScores: ObserveMyScoresUseCase,
     private val observeRounds: ObserveRoundsUseCase,
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
-    observeCabang: ObserveCabangUseCase,
+    private val observeCabang: ObserveCabangUseCase,
     observeSession: ObserveSessionUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -129,22 +125,7 @@ class CabangSelectionViewModel @Inject constructor(
             .filterNotNull()
             .distinctUntilChanged()
             .onEach { session ->
-                val currentState = _state.value
                 _state.update { it.copy(session = session) }
-
-                val shouldNavigate = !currentState.isBrowsing || currentState.isWaitingForKuorum
-
-                if (shouldNavigate) {
-                    if (session.phase == SessionPhase.SESSION_SELECTION && session.activeCabangId == currentState.selectedCabangId) {
-                        Log.d("NAV_SYNC", "Kuorum Cabang tercapai: NavigateToSessionSelection")
-                        _state.update { it.copy(isBrowsing = false, isWaitingForKuorum = false) }
-                        _effect.trySend(CabangSelectionEffect.NavigateToSessionSelection(
-                            isBrowsing = false,
-                            groupId = session.activeGroup,
-                            cabangId = session.activeCabangId
-                        ))
-                    }
-                }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
@@ -155,7 +136,6 @@ class CabangSelectionViewModel @Inject constructor(
 
     fun onEvent(event: CabangSelectionEvent) {
         when (event) {
-            is CabangSelectionEvent.OnReadyClick -> onReadyClick(event.cabangId)
             is CabangSelectionEvent.OnCabangClick -> {
                 viewModelScope.launch {
                     val currentState = _state.value
@@ -170,27 +150,6 @@ class CabangSelectionViewModel @Inject constructor(
                 viewModelScope.launch {
                     _effect.trySend(ShowSnackbar(SnackbarData(event.message, SnackbarType.ERROR)))
                 }
-            }
-        }
-    }
-
-    private fun onReadyClick(cabangId: String) {
-        val competitionId = _state.value.activeCompetitionId ?: return
-        val judgeUid = _state.value.currentUserUid
-        if (judgeUid.isBlank() || _state.value.isReady(cabangId)) return
-
-        _state.update { it.copy(loadingCabangId = cabangId, isWaitingForKuorum = true, selectedCabangId = cabangId) }
-
-        viewModelScope.launch {
-            when (val result = setCabangReady(competitionId, judgeUid, cabangId)) {
-                is AppResult.Success -> {
-                    _state.update { it.copy(loadingCabangId = null) }
-                }
-                is AppResult.Error.Remote -> {
-                    _state.update { it.copy(loadingCabangId = null, isWaitingForKuorum = false) }
-                    _effect.trySend(ShowSnackbar(SnackbarData(result.message, SnackbarType.ERROR)))
-                }
-                else -> _state.update { it.copy(loadingCabangId = null, isWaitingForKuorum = false) }
             }
         }
     }

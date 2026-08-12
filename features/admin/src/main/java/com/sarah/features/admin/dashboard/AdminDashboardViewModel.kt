@@ -2,7 +2,7 @@ package com.sarah.features.admin.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
+import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveJudgesUseCase
 import com.sarah.domain.usecase.ObserveParticipantsUseCase
@@ -55,7 +55,7 @@ class AdminDashboardViewModel @Inject constructor(
                     it.copy(
                         participantCount = participants.size,
                         presentCount = participants.count { p -> p.isPresent },
-                        scoredCount = participants.count { p -> p.scoredJudgeCount >= REQUIRED_JUDGE_COUNT },
+                        scoredCount = participants.count { p -> p.scoredJudgeCount >= 3 },
                     )
                 }
             }

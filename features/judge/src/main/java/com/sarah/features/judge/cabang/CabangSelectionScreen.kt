@@ -15,9 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.features.judge.cabang.section.CabangCard
-import com.sarah.features.judge.groupselection.section.ReadyProgressBar
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
@@ -33,18 +31,13 @@ fun CabangSelectionScreen(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
-            ReadyProgressBar(
-                readyCount = state.readyCount,
-                total = REQUIRED_JUDGE_COUNT,
-            )
-
             if (state.cabangList.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Belum ada cabang terdaftar",
+                        text = "Belum ada cabang penilaian",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -55,21 +48,15 @@ fun CabangSelectionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.cabangList) { cabang ->
-                        val isCompleted = state.isCabangCompleted(cabang.id)
                         CabangCard(
                             cabang = cabang,
-                            isCurrentUserReady = state.isReady(cabang.id),
                             isSubmitted = state.isSubmitted(cabang.id),
-                            isCompleted = isCompleted,
-                            readyCount = state.getReadyCountFor(cabang.id),
-                            isLoading = state.loadingCabangId == cabang.id,
-                            onReadyClick = { 
-                                if (isCompleted) {
-                                    event(CabangSelectionEvent.ShowError("Cabang ini sudah selesai dinilai untuk kelompok ini"))
-                                } else if (state.isSubmitted(cabang.id)) {
-                                    event(CabangSelectionEvent.OnCabangClick(cabang.id))
+                            isCompleted = state.isCabangCompleted(cabang.id),
+                            onCabangClick = { 
+                                if (state.isCabangCompleted(cabang.id)) {
+                                    event(CabangSelectionEvent.ShowError("Cabang ini sudah selesai dinilai"))
                                 } else {
-                                    event(CabangSelectionEvent.OnReadyClick(cabang.id))
+                                    event(CabangSelectionEvent.OnCabangClick(cabang.id))
                                 }
                             },
                         )
@@ -81,7 +68,7 @@ fun CabangSelectionScreen(
         JuriSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
-                .align(alignment = Alignment.TopCenter)
+                .align(Alignment.TopCenter)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         )
     }

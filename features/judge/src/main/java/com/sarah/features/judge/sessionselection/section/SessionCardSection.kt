@@ -9,12 +9,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EventNote
-import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,25 +23,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.model.Round
 
 @Composable
 internal fun SessionCard(
     round: Round,
-    isCurrentUserReady: Boolean,
     isSubmitted: Boolean,
     isCompleted: Boolean,
-    readyCount: Int,
-    isLoading: Boolean,
-    onReadyClick: () -> Unit,
+    onSessionClick: () -> Unit,
 ) {
-    val buttonText = when {
-        isCompleted || isSubmitted -> "Selesai"
-        isCurrentUserReady -> "Ready ($readyCount/$REQUIRED_JUDGE_COUNT)"
-        else -> "Siap ($readyCount/$REQUIRED_JUDGE_COUNT)"
-    }
-    val isEnabled = !isSubmitted && !isCompleted && !isLoading
+    val isEnabled = !isSubmitted && !isCompleted
 
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -90,7 +79,7 @@ internal fun SessionCard(
             }
 
             Button(
-                onClick = onReadyClick,
+                onClick = onSessionClick,
                 enabled = isEnabled,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -98,28 +87,20 @@ internal fun SessionCard(
                     disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(0.12f),
                 ),
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
+                if (!isEnabled) {
                     Icon(
-                        imageVector = if (!isEnabled) Icons.Rounded.CheckCircle else Icons.Rounded.HowToReg,
+                        imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = if (!isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                         modifier = Modifier
                             .size(16.dp)
                             .padding(end = 4.dp),
                     )
-                    Text(
-                        text = buttonText,
-                        color = if (!isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
-                    )
                 }
+                Text(
+                    text = if (!isEnabled) "Selesai" else "Pilih",
+                    color = if (!isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                )
             }
         }
     }
 }
-

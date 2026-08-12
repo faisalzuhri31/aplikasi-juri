@@ -8,17 +8,11 @@ data class SessionSelectionUiState(
     val session: Session? = null,
     val activeCompetitionId: String? = null,
     val currentUserUid: String = "",
-    val loadingSessionId: String? = null,
     val mySubmittedSessions: List<String> = emptyList(),
     val isBrowsing: Boolean = false,
-    val selectedSessionId: String? = null,
     val currentGroupName: String = "",
     val currentCabangId: String = "",
 ) {
-    fun isReady(sessionId: String): Boolean {
-        return session?.phaseSelections?.get(currentUserUid) == sessionId
-    }
-
     fun isSubmitted(sessionId: String): Boolean {
         return mySubmittedSessions.contains(sessionId)
     }
@@ -34,11 +28,4 @@ data class SessionSelectionUiState(
             ?.get(cabangId)
             ?.contains(roundId) == true
     }
-
-    fun getReadyCountFor(sessionId: String): Int {
-        return session?.phaseSelections?.values?.count { it == sessionId } ?: 0
-    }
-
-    val readyCount: Int
-        get() = session?.readyJudges?.size ?: 0
 }

@@ -5,9 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.sarah.domain.constant.REQUIRED_JUDGE_COUNT
 import com.sarah.domain.enum.SessionPhase
-import com.sarah.domain.result.AppResult
 import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveCabangUseCase
@@ -16,7 +14,6 @@ import com.sarah.domain.usecase.ObserveParticipantsUseCase
 import com.sarah.domain.usecase.ObserveRoundsUseCase
 import com.sarah.domain.usecase.ObserveSessionUseCase
 import com.sarah.domain.usecase.ResetScoringCounterUseCase
-import com.sarah.domain.usecase.SetGroupReadyUseCase
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,14 +38,13 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class GroupSelectionViewModel @Inject constructor(
-    private val setGroupReady: SetGroupReadyUseCase,
     private val resetScoringCounter: ResetScoringCounterUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
     private val observeMyScores: ObserveMyScoresUseCase,
     private val observeCabang: ObserveCabangUseCase,
     private val observeRounds: ObserveRoundsUseCase,
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
-    observeParticipants: ObserveParticipantsUseCase,
+    private val observeParticipants: ObserveParticipantsUseCase,
     observeSession: ObserveSessionUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -65,7 +61,6 @@ class GroupSelectionViewModel @Inject constructor(
         } catch (e: Exception) {
             GroupSelectionNavigation()
         }
-        // Pastikan juri dalam mode browsing saat masuk jika navigasi menginstruksikan demikian
         _state.update { it.copy(isBrowsing = nav.isBrowsing) }
 
         viewModelScope.launch {
@@ -82,7 +77,7 @@ class GroupSelectionViewModel @Inject constructor(
                     }
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        android.util.Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
+                        Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
                     }
                     .launchIn(viewModelScope)
             }
@@ -111,7 +106,7 @@ class GroupSelectionViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
+                Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -131,14 +126,14 @@ class GroupSelectionViewModel @Inject constructor(
                         }
                         .catch { e ->
                             if (e is CancellationException) throw e
-                            android.util.Log.e("FIRESTORE_SILENT", "Error observing rounds: ${e.message}")
+                            Log.e("FIRESTORE_SILENT", "Error observing rounds: ${e.message}")
                         }
                         .launchIn(viewModelScope)
                 }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error in cabang flow: ${e.message}")
+                Log.e("FIRESTORE_SILENT", "Error in cabang flow: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -151,18 +146,11 @@ class GroupSelectionViewModel @Inject constructor(
                 val currentState = _state.value
                 _state.update { it.copy(session = session) }
 
-                // LOGIKA SINKRONISASI & FAST-TRACK
-                // Jika activeGroup kosong, berarti sistem sedang di-reset total (Diam di Group)
                 if (session.activeGroup.isBlank()) return@onEach
 
-                // Cek apakah ronde yang sedang aktif di Firestore SUDAH pernah saya submit
                 val hasSubmittedActiveRound = currentState.mySubmittedRoundsByGroup[session.activeGroup]
                     ?.contains(session.activeJudgingSessionId) == true
 
-                // Juri hanya boleh melompat otomatis jika:
-                // 1. Fasenya adalah pemungutan suara (Session/Cabang/Participant Selection)
-                // 2. ATAU fasenya Scoring TAPI juri ini BELUM mensubmit (misal baru buka aplikasi)
-                
                 val isPhaseForward = session.phase == SessionPhase.SESSION_SELECTION || 
                                      session.phase == SessionPhase.CABANG_SELECTION ||
                                      session.phase == SessionPhase.PARTICIPANT_SELECTION
@@ -170,12 +158,8 @@ class GroupSelectionViewModel @Inject constructor(
                 val shouldAutoJump = isPhaseForward || (session.phase == SessionPhase.SCORING && !hasSubmittedActiveRound)
 
                 if (shouldAutoJump) {
-                    android.util.Log.d("NAV_DEBUG", "Fast-Track aktif: Melempar juri ke fase ${session.phase} untuk grup ${session.activeGroup}")
-                    
-                    // Reset mode browsing agar juri sinkron kembali ke alur otomatis
                     _state.update { it.copy(isBrowsing = false) }
 
-                    // Eksekusi navigasi berdasarkan fase terbaru di Firestore
                     when (session.phase) {
                         SessionPhase.SESSION_SELECTION -> {
                             _effect.trySend(GroupSelectionEffect.NavigateToSessionSelection(groupId = session.activeGroup))
@@ -197,20 +181,20 @@ class GroupSelectionViewModel @Inject constructor(
                                 ))
                             }
                         }
-                        else -> { /* Tetap di layar Kelompok */ }
+                        else -> { }
                     }
                 }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing session: ${e.message}")
+                Log.e("FIRESTORE_SILENT", "Error observing session: ${e.message}")
             }
             .launchIn(viewModelScope)
     }
 
     fun onEvent(event: GroupSelectionEvent) {
         when (event) {
-            is GroupSelectionEvent.OnReadyClick -> onReadyClick(event.group)
+            is GroupSelectionEvent.OnGroupClick -> onGroupClick(event.groupId)
             is GroupSelectionEvent.ShowError -> {
                 viewModelScope.launch {
                     _effect.trySend(GroupSelectionEffect.ShowSnackbar(SnackbarData(event.message, SnackbarType.ERROR)))
@@ -219,36 +203,7 @@ class GroupSelectionViewModel @Inject constructor(
         }
     }
 
-    private fun onReadyClick(group: String) {
-        val competitionId = _state.value.activeCompetitionId ?: return
-        val judgeUid = _state.value.currentUserUid
-        if (judgeUid.isBlank() || _state.value.isReady(group)) return
-
-        _state.update { it.copy(loadingGroup = group) }
-
-        viewModelScope.launch {
-            // Ketika tombol Ready diklik secara manual, matikan isBrowsing agar juri ikut alur otomatis
-            _state.update { it.copy(isBrowsing = false) }
-
-            when (val result = setGroupReady(competitionId, judgeUid, group)) {
-                is AppResult.Success -> {
-                    _state.update { it.copy(loadingGroup = null) }
-                }
-
-                is AppResult.Error.Remote -> {
-                    _state.update { it.copy(loadingGroup = null) }
-                    _effect.trySend(
-                        GroupSelectionEffect.ShowSnackbar(
-                            SnackbarData(
-                                message = result.message,
-                                type = SnackbarType.ERROR
-                            )
-                        )
-                    )
-                }
-
-                else -> _state.update { it.copy(loadingGroup = null) }
-            }
-        }
+    private fun onGroupClick(groupId: String) {
+        _effect.trySend(GroupSelectionEffect.NavigateToCabangSelection(groupId = groupId))
     }
 }
