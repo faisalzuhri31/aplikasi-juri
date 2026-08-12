@@ -20,10 +20,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -98,10 +100,12 @@ class SessionSelectionViewModel @Inject constructor(
             }
             .filterNotNull()
             .flatMapLatest { competition ->
-                observeSession(competition.id).filterNotNull()
-                    .map { session ->
-                        competition.id to session.activeCabangId
-                    }
+                combine(
+                    flowOf(competition.id),
+                    _state.map { it.currentCabangId }
+                ) { competitionId, cabangId ->
+                    competitionId to cabangId
+                }
             }
             .distinctUntilChanged()
             .filter { (_, cabangId) -> cabangId.isNotBlank() }
