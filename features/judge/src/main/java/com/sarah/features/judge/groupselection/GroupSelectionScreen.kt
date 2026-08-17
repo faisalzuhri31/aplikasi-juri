@@ -48,13 +48,11 @@ fun GroupSelectionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.groups) { group ->
-                        val isCompleted = state.isGroupCompleted(group)
                         GroupCard(
                             group = group,
                             isSubmitted = state.isSubmitted(group),
-                            isCompleted = isCompleted,
                             onGroupClick = { 
-                                if (isCompleted) {
+                                if (state.isSubmitted(group)) {
                                     event(GroupSelectionEvent.ShowError("Kelompok ini sudah selesai dinilai"))
                                 } else {
                                     event(GroupSelectionEvent.OnGroupClick(group))

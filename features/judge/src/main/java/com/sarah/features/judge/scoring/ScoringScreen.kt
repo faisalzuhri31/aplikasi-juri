@@ -1,5 +1,6 @@
 package com.sarah.features.judge.scoring
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,7 +94,8 @@ fun ScoringScreen(
 
                         Button(
                             onClick = {
-                                if (state.remainingMovements.isEmpty()) {
+                                Log.e("TAG", "ScoringScreen: ${state.isLastMovement}", )
+                                if (state.isLastMovement) {
                                     event(ScoringEvent.OnNextStepClick)
                                 } else {
                                     event(ScoringEvent.OnNextUnscored)
@@ -103,11 +105,11 @@ fun ScoringScreen(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (state.remainingMovements.isEmpty())
+                                containerColor = if (state.isLastMovement)
                                     Color(0xFF2E7D32) else MaterialTheme.colorScheme.secondary
                             )
                         ) {
-                            Text(if (state.remainingMovements.isEmpty()) "Selesai" else "Berikutnya")
+                            Text(if (state.isLastMovement) "Selesai" else "Berikutnya")
                             Spacer(Modifier.width(4.dp))
                             Icon(Icons.Rounded.ChevronRight, null, modifier = Modifier.size(18.dp))
                         }

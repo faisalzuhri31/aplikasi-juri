@@ -15,8 +15,4 @@ data class GroupSelectionUiState(
         val submittedRounds = mySubmittedRoundsByGroup[group] ?: return false
         return allRoundIds.isNotEmpty() && allRoundIds.all { submittedRounds.contains(it) }
     }
-
-    fun isGroupCompleted(groupName: String): Boolean {
-        return session?.completedGroups?.contains(groupName) ?: false
-    }
 }

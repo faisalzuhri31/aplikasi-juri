@@ -49,7 +49,7 @@ internal fun NavGraphBuilder.scoringScreen(navController: NavController) {
                                 snackbarHostState
                                     .showSnackbar(
                                         data = effect.snackbar,
-                                        duration = 3000.milliseconds
+                                        duration = 1000.milliseconds
                                     )
                             }
 

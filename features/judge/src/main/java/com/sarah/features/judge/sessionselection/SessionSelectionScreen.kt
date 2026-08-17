@@ -51,9 +51,8 @@ fun SessionSelectionScreen(
                         SessionCard(
                             round = session,
                             isSubmitted = state.isSubmitted(session.id),
-                            isCompleted = state.isSessionCompleted(session.id),
                             onSessionClick = { 
-                                if (state.isSessionCompleted(session.id)) {
+                                if (state.isSubmitted(session.id)) {
                                     event(SessionSelectionEvent.ShowError("Sesi ini sudah selesai dinilai"))
                                 } else {
                                     event(SessionSelectionEvent.OnSessionClick(session.id))

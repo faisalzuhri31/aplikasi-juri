@@ -129,10 +129,11 @@ class ScoringViewModel @Inject constructor(
                 observeMovements(competition.id, cabangId, roundId)
             }
             .distinctUntilChanged()
-            .onEach { movements -> 
-                _state.update { 
+            .onEach { movements ->
+                _state.update {
                     val currentState = it.copy(movements = movements)
-                    val firstUnscored = movements.indexOfFirst { m -> !it.scoreInputs.containsKey(m.id) }
+                    val firstUnscored =
+                        movements.indexOfFirst { m -> !it.scoreInputs.containsKey(m.id) }
                     val initIndex = if (firstUnscored >= 0) firstUnscored else 0
                     currentState.copy(currentMovementIndex = initIndex)
                 }
@@ -198,6 +199,7 @@ class ScoringViewModel @Inject constructor(
             is ScoringEvent.OnBackPressed -> {
                 _state.update { it.copy(showConfirmBackDialog = true) }
             }
+
             is ScoringEvent.OnConfirmContinue -> {
                 _state.update { it.copy(showConfirmBackDialog = false) }
             }
@@ -233,7 +235,7 @@ class ScoringViewModel @Inject constructor(
                 sessionId = roundId,
                 movements = newInputs,
                 totalError = totalError,
-                finalScore = 320.0 - totalError,
+                finalScore = totalError.toDouble(),
                 isSubmitted = false,
                 submittedAt = null,
                 groupId = groupId,
@@ -242,12 +244,12 @@ class ScoringViewModel @Inject constructor(
             )
             when (val result = saveScoreProgress(competitionId, participantId, score)) {
                 is AppResult.Success -> {
-                    _state.update { 
+                    _state.update {
                         it.copy(
-                            isInputLoading = false, 
+                            isInputLoading = false,
                             isCurrentMovementSaved = true,
                             scoredMovementIds = it.scoredMovementIds + movementId
-                        ) 
+                        )
                     }
                     updateRemainingMovements()
                     _effect.trySend(
@@ -256,6 +258,7 @@ class ScoringViewModel @Inject constructor(
                         )
                     )
                 }
+
                 is AppResult.Error.Remote -> {
                     _state.update { it.copy(isInputLoading = false) }
                     _effect.trySend(
@@ -264,6 +267,7 @@ class ScoringViewModel @Inject constructor(
                         )
                     )
                 }
+
                 else -> _state.update { it.copy(isInputLoading = false) }
             }
         }
@@ -275,12 +279,14 @@ class ScoringViewModel @Inject constructor(
         val user = state.currentUserUid
 
         if (state.isLoading || state.isSubmitted) return
-        
+
         val allScored = state.movements.all { state.scoreInputs.containsKey(it.id) }
         if (!allScored) {
-            _effect.trySend(ScoringEffect.ShowSnackbar(
-                SnackbarData("Mohon isi semua gerakan sebelum selesai", SnackbarType.ERROR)
-            ))
+            _effect.trySend(
+                ScoringEffect.ShowSnackbar(
+                    SnackbarData("Mohon isi semua gerakan sebelum selesai", SnackbarType.ERROR)
+                )
+            )
             return
         }
 
@@ -316,6 +322,7 @@ class ScoringViewModel @Inject constructor(
                     _state.update { it.copy(isLoading = false, isSubmitted = true) }
                     _effect.trySend(ScoringEffect.NavigateToGroupSelection)
                 }
+
                 is AppResult.Error -> {
                     val errorMessage = when (result) {
                         is AppResult.Error.Validation -> result.message
@@ -334,34 +341,16 @@ class ScoringViewModel @Inject constructor(
 
     private fun loadNextUnscored() {
         _state.update {
-            val currentIndex = it.currentMovementIndex
-            val nextUnscored = it.movements
-                .subList(currentIndex + 1, it.movements.size)
-                .indexOfFirst { m -> !it.scoreInputs.containsKey(m.id) }
-            
-            val nextIndex = if (nextUnscored >= 0) {
-                currentIndex + 1 + nextUnscored
-            } else {
-                currentIndex
-            }
-            
+            val nextIndex = (it.currentMovementIndex + 1).coerceAtMost(it.movements.size - 1)
+            Log.e("TAG", "loadNextUnscored: $nextIndex", )
             it.copy(currentMovementIndex = nextIndex)
         }
     }
 
     private fun loadPreviousUnscored() {
         _state.update {
-            val currentIndex = it.currentMovementIndex
-            val prevUnscored = it.movements
-                .subList(0, currentIndex)
-                .indexOfLast { m -> !it.scoreInputs.containsKey(m.id) }
-            
-            val prevIndex = if (prevUnscored >= 0) {
-                prevUnscored
-            } else {
-                (currentIndex - 1).coerceAtLeast(0)
-            }
-
+            val prevIndex = (it.currentMovementIndex - 1).coerceAtLeast(0)
+            Log.e("TAG", "loadPreviousUnscored: $prevIndex", )
             it.copy(currentMovementIndex = prevIndex)
         }
     }

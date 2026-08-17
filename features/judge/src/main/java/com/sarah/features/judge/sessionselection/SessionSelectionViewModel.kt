@@ -40,11 +40,11 @@ import javax.inject.Inject
 class SessionSelectionViewModel @Inject constructor(
     private val resetScoringCounter: ResetScoringCounterUseCase,
     private val getCurrentUser: GetCurrentUserUseCase,
-    private val observeMyScores: ObserveMyScoresUseCase,
+    observeMyScores: ObserveMyScoresUseCase,
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
     observeRounds: ObserveRoundsUseCase,
     observeSession: ObserveSessionUseCase,
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionSelectionUiState())
@@ -56,7 +56,7 @@ class SessionSelectionViewModel @Inject constructor(
     init {
         val nav = try {
             savedStateHandle.toRoute<SessionSelectionNavigation>()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             SessionSelectionNavigation()
         }
         _state.update { 

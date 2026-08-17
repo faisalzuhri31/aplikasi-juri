@@ -16,16 +16,4 @@ data class SessionSelectionUiState(
     fun isSubmitted(sessionId: String): Boolean {
         return mySubmittedSessions.contains(sessionId)
     }
-
-    fun isSessionCompleted(roundId: String): Boolean {
-        val groupName = session?.activeGroup ?: currentGroupName
-        val cabangId = session?.activeCabangId ?: currentCabangId
-        
-        if (groupName.isBlank() || cabangId.isBlank()) return false
-        
-        return session?.completedRoundsByCabangGroup
-            ?.get(groupName)
-            ?.get(cabangId)
-            ?.contains(roundId) == true
-    }
 }

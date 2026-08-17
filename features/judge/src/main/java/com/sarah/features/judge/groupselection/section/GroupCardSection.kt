@@ -1,5 +1,6 @@
 package com.sarah.features.judge.groupselection.section
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,22 +29,25 @@ import androidx.compose.ui.unit.dp
 internal fun GroupCard(
     group: String,
     isSubmitted: Boolean,
-    isCompleted: Boolean,
     onGroupClick: () -> Unit,
 ) {
     Card(
         onClick = onGroupClick,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isCompleted)
+            containerColor = if (isSubmitted)
                 MaterialTheme.colorScheme.surfaceVariant
             else
                 MaterialTheme.colorScheme.surface,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 0.dp else 1.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = Color.DarkGray.copy(alpha = 0.4f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isSubmitted) 0.dp else 1.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (isCompleted) 0.5f else 1f),
+            .alpha(if (isSubmitted) 0.5f else 1f),
     ) {
         Row(
             modifier = Modifier
@@ -60,7 +64,7 @@ internal fun GroupCard(
                 Icon(
                     imageVector = Icons.Rounded.Group,
                     contentDescription = null,
-                    tint = if (isCompleted)
+                    tint = if (isSubmitted)
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else
                         MaterialTheme.colorScheme.primary,
@@ -70,7 +74,7 @@ internal fun GroupCard(
                     text = group,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isCompleted)
+                    color = if (isSubmitted)
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else Color.Unspecified,
                 )
@@ -78,14 +82,14 @@ internal fun GroupCard(
 
             Button(
                 onClick = onGroupClick,
-                enabled = !isCompleted && !isSubmitted,
+                enabled = !isSubmitted,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(0.12f),
                 ),
             ) {
-                if (isCompleted || isSubmitted) {
+                if (isSubmitted) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
@@ -95,8 +99,8 @@ internal fun GroupCard(
                     )
                 }
                 Text(
-                    text = if (isCompleted || isSubmitted) "Selesai" else "Pilih",
-                    color = if (isCompleted || isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                    text = if (isSubmitted) "Selesai" else "Pilih",
+                    color = if (isSubmitted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                 )
             }
         }

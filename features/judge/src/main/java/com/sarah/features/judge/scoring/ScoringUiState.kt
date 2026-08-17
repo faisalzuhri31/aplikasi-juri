@@ -25,4 +25,7 @@ data class ScoringUiState(
 
     val totalError: Int
         get() = scoreInputs.values.sum()
+
+    val isLastMovement: Boolean
+        get() = movements.isNotEmpty() && currentMovementIndex == movements.size - 1
 }

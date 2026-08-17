@@ -9,6 +9,7 @@ import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveCabangUseCase
 import com.sarah.domain.usecase.ObserveMyScoresUseCase
+import com.sarah.domain.usecase.ObserveParticipantsUseCase
 import com.sarah.domain.usecase.ObserveRoundsUseCase
 import com.sarah.domain.usecase.ObserveSessionUseCase
 import com.sarah.domain.usecase.ResetScoringCounterUseCase
@@ -41,10 +42,11 @@ class CabangSelectionViewModel @Inject constructor(
     private val getCurrentUser: GetCurrentUserUseCase,
     private val observeMyScores: ObserveMyScoresUseCase,
     private val observeRounds: ObserveRoundsUseCase,
-    observeActiveCompetition: ObserveActiveCompetitionUseCase,
-    private val observeCabang: ObserveCabangUseCase,
+    observeCabang: ObserveCabangUseCase,
     observeSession: ObserveSessionUseCase,
-    private val savedStateHandle: SavedStateHandle,
+    observeParticipants: ObserveParticipantsUseCase,
+    observeActiveCompetition: ObserveActiveCompetitionUseCase,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CabangSelectionUiState())

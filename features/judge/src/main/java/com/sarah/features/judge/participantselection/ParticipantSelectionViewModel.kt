@@ -58,6 +58,7 @@ class ParticipantSelectionViewModel @Inject constructor(
     }
     private val navRoundId = nav.roundId
     private val navCabangId = nav.cabangId
+    private val navGroupId = nav.groupId
 
     init {
         _state.update { it.copy(isBrowsing = nav.isBrowsing) }
@@ -119,7 +120,7 @@ class ParticipantSelectionViewModel @Inject constructor(
                                     participantId = myParticipantId,
                                     roundId = navRoundId ?: session.activeJudgingSessionId,
                                     cabangId = navCabangId ?: session.activeCabangId,
-                                    groupId = session.activeGroup
+                                    groupId = navGroupId ?: session.activeGroup
                                 )
                             )
                         }
@@ -179,7 +180,7 @@ class ParticipantSelectionViewModel @Inject constructor(
                         participantId = participantId,
                         roundId = navRoundId ?: session.activeJudgingSessionId,
                         cabangId = navCabangId ?: session.activeCabangId,
-                        groupId = session.activeGroup
+                        groupId = navGroupId ?: session.activeGroup
                     )
                 )
             }
@@ -201,7 +202,7 @@ class ParticipantSelectionViewModel @Inject constructor(
                             participantId = participantId,
                             roundId = navRoundId ?: session.activeJudgingSessionId,
                             cabangId = navCabangId ?: session.activeCabangId,
-                            groupId = session.activeGroup
+                            groupId = navGroupId ?: session.activeGroup
                         )
                     )
                 }

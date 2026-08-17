@@ -1,6 +1,7 @@
 package com.sarah.features.judge.cabang
 
 import com.sarah.domain.model.Cabang
+import com.sarah.domain.model.Participant
 import com.sarah.domain.model.Session
 
 data class CabangSelectionUiState(
@@ -13,14 +14,11 @@ data class CabangSelectionUiState(
     val currentGroupName: String = "",
     val isBrowsing: Boolean = false,
 ) {
-    fun isSubmitted(cabangId: String): Boolean {
+    fun isCompleted(cabangId: String): Boolean {
         val roundIds = cabangToRounds[cabangId] ?: return false
-        return roundIds.isNotEmpty() && roundIds.all { mySubmittedSessions.contains(it) }
-    }
 
-    fun isCabangCompleted(cabangId: String): Boolean {
-        val groupName = session?.activeGroup ?: currentGroupName
-        if (groupName.isBlank()) return false
-        return session?.completedCabangByGroup?.get(groupName)?.contains(cabangId) == true
+        return roundIds.all { roundId ->
+            mySubmittedSessions.contains(roundId)
+        }
     }
 }

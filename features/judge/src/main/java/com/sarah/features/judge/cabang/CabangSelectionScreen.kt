@@ -50,10 +50,9 @@ fun CabangSelectionScreen(
                     items(state.cabangList) { cabang ->
                         CabangCard(
                             cabang = cabang,
-                            isSubmitted = state.isSubmitted(cabang.id),
-                            isCompleted = state.isCabangCompleted(cabang.id),
+                            isCompleted = state.isCompleted(cabang.id),
                             onCabangClick = { 
-                                if (state.isCabangCompleted(cabang.id)) {
+                                if (state.isCompleted(cabang.id)) {
                                     event(CabangSelectionEvent.ShowError("Cabang ini sudah selesai dinilai"))
                                 } else {
                                     event(CabangSelectionEvent.OnCabangClick(cabang.id))

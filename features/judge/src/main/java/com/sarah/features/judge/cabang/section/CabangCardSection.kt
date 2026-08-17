@@ -1,5 +1,6 @@
 package com.sarah.features.judge.cabang.section
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,24 +29,26 @@ import com.sarah.domain.model.Cabang
 @Composable
 internal fun CabangCard(
     cabang: Cabang,
-    isSubmitted: Boolean,
     isCompleted: Boolean,
     onCabangClick: () -> Unit,
 ) {
-    val isEnabled = !isSubmitted && !isCompleted
-
     Card(
+        onClick = onCabangClick,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (!isEnabled)
+            containerColor = if (isCompleted)
                 MaterialTheme.colorScheme.surfaceVariant
             else
                 MaterialTheme.colorScheme.surface,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (!isEnabled) 0.dp else 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 0.dp else 1.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = Color.DarkGray.copy(alpha = 0.4f)
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (isEnabled) 1f else 0.5f),
+            .alpha(if (isCompleted) 0.5f else 1f),
     ) {
         Row(
             modifier = Modifier
@@ -62,7 +65,7 @@ internal fun CabangCard(
                 Icon(
                     imageVector = Icons.Rounded.SportsGymnastics,
                     contentDescription = null,
-                    tint = if (!isEnabled)
+                    tint = if (isCompleted)
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else
                         MaterialTheme.colorScheme.primary,
@@ -72,7 +75,7 @@ internal fun CabangCard(
                     text = cabang.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (!isEnabled)
+                    color = if (isCompleted)
                         MaterialTheme.colorScheme.onSurfaceVariant
                     else Color.Unspecified,
                 )
@@ -80,14 +83,14 @@ internal fun CabangCard(
 
             Button(
                 onClick = onCabangClick,
-                enabled = isEnabled,
+                enabled = !isCompleted,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(0.12f),
                 ),
             ) {
-                if (!isEnabled) {
+                if (isCompleted) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
@@ -97,8 +100,8 @@ internal fun CabangCard(
                     )
                 }
                 Text(
-                    text = if (!isEnabled) "Selesai" else "Pilih",
-                    color = if (!isEnabled) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                    text = if (isCompleted) "Selesai" else "Pilih",
+                    color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
                 )
             }
         }
