@@ -54,7 +54,13 @@ internal fun NavGraphBuilder.groupSelectionScreen(navController: NavController) 
                                     SessionSelectionNavigation(groupId = effect.groupId)
                                 )
                             is GroupSelectionEffect.NavigateToParticipantSelection ->
-                                navController.navigate(ParticipantSelectionNavigation(groupId = effect.groupId))
+                                navController.navigate(
+                                    ParticipantSelectionNavigation(
+                                        groupId = effect.groupId,
+                                        roundId = effect.roundId,
+                                        cabangId = effect.cabangId
+                                    )
+                                )
                             is GroupSelectionEffect.NavigateToScoring ->
                                 navController.navigate(
                                     ScoringNavigation(

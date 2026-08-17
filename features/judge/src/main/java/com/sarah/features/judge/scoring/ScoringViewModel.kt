@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.model.Participant
 import com.sarah.domain.model.Score
 import com.sarah.domain.result.AppResult
@@ -18,7 +17,6 @@ import com.sarah.domain.usecase.ObserveMyScoreUseCase
 import com.sarah.domain.usecase.ObserveMyScoresUseCase
 import com.sarah.domain.usecase.ObserveParticipantsUseCase
 import com.sarah.domain.usecase.ObserveRoundsUseCase
-import com.sarah.domain.usecase.ObserveSessionUseCase
 import com.sarah.domain.usecase.SaveScoreProgressUseCase
 import com.sarah.domain.usecase.SubmitScoreUseCase
 import com.sarah.uikit.ui.component.SnackbarData
@@ -56,7 +54,6 @@ class ScoringViewModel @Inject constructor(
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
     private val observeParticipants: ObserveParticipantsUseCase,
     observeMovements: ObserveMovementsUseCase,
-    observeSession: ObserveSessionUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -133,7 +130,12 @@ class ScoringViewModel @Inject constructor(
             }
             .distinctUntilChanged()
             .onEach { movements -> 
-                _state.update { it.copy(movements = movements) }
+                _state.update { 
+                    val currentState = it.copy(movements = movements)
+                    val firstUnscored = movements.indexOfFirst { m -> !it.scoreInputs.containsKey(m.id) }
+                    val initIndex = if (firstUnscored >= 0) firstUnscored else 0
+                    currentState.copy(currentMovementIndex = initIndex)
+                }
                 updateRemainingMovements()
             }
             .catch { e ->
@@ -182,37 +184,6 @@ class ScoringViewModel @Inject constructor(
             .catch { e ->
                 if (e is CancellationException) throw e
                 Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
-            }
-            .launchIn(viewModelScope)
-
-        observeActiveCompetition()
-            .filterNotNull()
-            .flatMapLatest { competition -> observeSession(competition.id) }
-            .filterNotNull()
-            .onEach { session ->
-                _state.update { it.copy(session = session) }
-
-                if (_state.value.isSubmitted) {
-                    when (session.phase) {
-                        SessionPhase.SESSION_SELECTION -> {
-                            _effect.trySend(ScoringEffect.NavigateToSessionSelection(
-                                groupId = session.activeGroup,
-                                cabangId = session.activeCabangId
-                            ))
-                        }
-                        SessionPhase.CABANG_SELECTION -> {
-                            _effect.trySend(ScoringEffect.NavigateToCabangSelection(groupId = session.activeGroup))
-                        }
-                        SessionPhase.GROUP_SELECTION -> {
-                            _effect.trySend(ScoringEffect.NavigateToGroupSelection)
-                        }
-                        else -> { }
-                    }
-                }
-            }
-            .catch { e ->
-                if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error observing session: ${e.message}")
             }
             .launchIn(viewModelScope)
     }
@@ -324,7 +295,7 @@ class ScoringViewModel @Inject constructor(
                 sessionId = roundId,
                 movements = state.scoreInputs,
                 totalError = state.totalError,
-                finalScore = 320.0 - state.totalError,
+                finalScore = state.totalError.toDouble(),
                 isSubmitted = true,
                 submittedAt = System.currentTimeMillis(),
                 groupId = groupId,
@@ -334,12 +305,16 @@ class ScoringViewModel @Inject constructor(
 
             when (val result = submitScore(competitionId, participantId, score)) {
                 is AppResult.Success -> {
-                    val allRoundIds = cabangToRoundIds[cabangId] ?: emptyList()
                     completeAndCascadeUseCase(
-                        competitionId, groupId, cabangId, roundId,
-                        allRoundIds, allCabangIds,
+                        competitionId,
+                        groupId,
+                        cabangId,
+                        roundId,
+                        emptyList(),
+                        emptyList()
                     )
                     _state.update { it.copy(isLoading = false, isSubmitted = true) }
+                    _effect.trySend(ScoringEffect.NavigateToGroupSelection)
                 }
                 is AppResult.Error -> {
                     val errorMessage = when (result) {
@@ -359,14 +334,34 @@ class ScoringViewModel @Inject constructor(
 
     private fun loadNextUnscored() {
         _state.update {
-            val nextIndex = (it.currentMovementIndex + 1).coerceAtMost(it.movements.size - 1)
+            val currentIndex = it.currentMovementIndex
+            val nextUnscored = it.movements
+                .subList(currentIndex + 1, it.movements.size)
+                .indexOfFirst { m -> !it.scoreInputs.containsKey(m.id) }
+            
+            val nextIndex = if (nextUnscored >= 0) {
+                currentIndex + 1 + nextUnscored
+            } else {
+                currentIndex
+            }
+            
             it.copy(currentMovementIndex = nextIndex)
         }
     }
 
     private fun loadPreviousUnscored() {
         _state.update {
-            val prevIndex = (it.currentMovementIndex - 1).coerceAtLeast(0)
+            val currentIndex = it.currentMovementIndex
+            val prevUnscored = it.movements
+                .subList(0, currentIndex)
+                .indexOfLast { m -> !it.scoreInputs.containsKey(m.id) }
+            
+            val prevIndex = if (prevUnscored >= 0) {
+                prevUnscored
+            } else {
+                (currentIndex - 1).coerceAtLeast(0)
+            }
+
             it.copy(currentMovementIndex = prevIndex)
         }
     }

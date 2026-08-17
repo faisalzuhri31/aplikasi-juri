@@ -51,12 +51,15 @@ class ParticipantSelectionViewModel @Inject constructor(
     private val _effect = Channel<ParticipantSelectionEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
+    private val nav = try {
+        savedStateHandle.toRoute<ParticipantSelectionNavigation>()
+    } catch (e: Exception) {
+        ParticipantSelectionNavigation()
+    }
+    private val navRoundId = nav.roundId
+    private val navCabangId = nav.cabangId
+
     init {
-        val nav = try {
-            savedStateHandle.toRoute<ParticipantSelectionNavigation>()
-        } catch (e: Exception) {
-            ParticipantSelectionNavigation()
-        }
         _state.update { it.copy(isBrowsing = nav.isBrowsing) }
 
         viewModelScope.launch {
@@ -114,8 +117,8 @@ class ParticipantSelectionViewModel @Inject constructor(
                             _effect.trySend(
                                 ParticipantSelectionEffect.NavigateToScoring(
                                     participantId = myParticipantId,
-                                    roundId = session.activeJudgingSessionId,
-                                    cabangId = session.activeCabangId,
+                                    roundId = navRoundId ?: session.activeJudgingSessionId,
+                                    cabangId = navCabangId ?: session.activeCabangId,
                                     groupId = session.activeGroup
                                 )
                             )
@@ -174,8 +177,8 @@ class ParticipantSelectionViewModel @Inject constructor(
                 _effect.trySend(
                     ParticipantSelectionEffect.NavigateToScoring(
                         participantId = participantId,
-                        roundId = session.activeJudgingSessionId,
-                        cabangId = session.activeCabangId,
+                        roundId = navRoundId ?: session.activeJudgingSessionId,
+                        cabangId = navCabangId ?: session.activeCabangId,
                         groupId = session.activeGroup
                     )
                 )
@@ -191,6 +194,16 @@ class ParticipantSelectionViewModel @Inject constructor(
             when (val result = claimParticipant(competitionId, judgeUid, participantId)) {
                 is AppResult.Success -> {
                     _state.update { it.copy(loadingParticipantId = null) }
+                    
+                    val session = _state.value.session ?: return@launch
+                    _effect.trySend(
+                        ParticipantSelectionEffect.NavigateToScoring(
+                            participantId = participantId,
+                            roundId = navRoundId ?: session.activeJudgingSessionId,
+                            cabangId = navCabangId ?: session.activeCabangId,
+                            groupId = session.activeGroup
+                        )
+                    )
                 }
 
                 is AppResult.Error.Remote -> {

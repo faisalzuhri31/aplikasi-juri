@@ -10,14 +10,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.sarah.features.judge.cabang.CabangSelectionNavigation
 import com.sarah.features.judge.groupselection.GroupSelectionNavigation
-import com.sarah.features.judge.sessionselection.SessionSelectionNavigation
 import com.sarah.uikit.ui.component.rememberJuriSnackbarHostState
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
 data class ScoringNavigation(
@@ -41,42 +40,23 @@ internal fun NavGraphBuilder.scoringScreen(navController: NavController) {
             snackbarHostState = snackbarHostState,
         )
 
-        LaunchedEffect(viewModel.effect, lifecycleOwner) {
+        LaunchedEffect(lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
                 withContext(Dispatchers.Main.immediate) {
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             is ScoringEffect.ShowSnackbar -> {
-                                snackbarHostState.showSnackbar(data = effect.snackbar)
+                                snackbarHostState
+                                    .showSnackbar(
+                                        data = effect.snackbar,
+                                        duration = 3000.milliseconds
+                                    )
                             }
 
                             is ScoringEffect.NavigateToGroupSelection -> {
                                 navController.navigate(GroupSelectionNavigation(isBrowsing = true)) {
                                     popUpTo<GroupSelectionNavigation> { inclusive = true }
                                     launchSingleTop = true
-                                }
-                            }
-
-                            is ScoringEffect.NavigateToCabangSelection -> {
-                                navController.navigate(
-                                    CabangSelectionNavigation(
-                                        groupId = effect.groupId,
-                                        isBrowsing = true
-                                    )
-                                ) {
-                                    popUpTo<GroupSelectionNavigation> { inclusive = false }
-                                }
-                            }
-
-                            is ScoringEffect.NavigateToSessionSelection -> {
-                                navController.navigate(
-                                    SessionSelectionNavigation(
-                                        groupId = effect.groupId,
-                                        cabangId = effect.cabangId,
-                                        isBrowsing = true
-                                    )
-                                ) {
-                                    popUpTo<GroupSelectionNavigation> { inclusive = false }
                                 }
                             }
                         }

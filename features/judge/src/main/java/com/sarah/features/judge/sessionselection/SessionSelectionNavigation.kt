@@ -50,7 +50,8 @@ internal fun NavGraphBuilder.sessionSelectionScreen(navController: NavController
                                     ParticipantSelectionNavigation(
                                         isBrowsing = effect.isBrowsing,
                                         groupId = effect.groupId,
-                                        roundId = effect.roundId
+                                        roundId = effect.roundId,
+                                        cabangId = effect.cabangId
                                     )
                                 )
                         }

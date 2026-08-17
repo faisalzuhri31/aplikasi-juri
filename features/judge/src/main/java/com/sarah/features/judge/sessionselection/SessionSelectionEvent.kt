@@ -12,6 +12,7 @@ sealed class SessionSelectionEffect {
     data class NavigateToParticipantSelection(
         val isBrowsing: Boolean = false,
         val groupId: String? = null,
-        val roundId: String? = null
+        val roundId: String? = null,
+        val cabangId: String? = null
     ) : SessionSelectionEffect()
 }

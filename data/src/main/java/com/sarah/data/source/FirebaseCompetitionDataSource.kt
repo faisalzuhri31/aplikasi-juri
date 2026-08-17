@@ -1,5 +1,6 @@
 package com.sarah.data.source
 
+import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestore
 import com.sarah.data.mapper.toDomain
 import com.sarah.data.model.CabangDto
@@ -186,18 +187,23 @@ class FirebaseCompetitionDataSource @Inject constructor(
         cabangId: String,
         roundId: String
     ): Flow<List<Movement>> = callbackFlow {
+        Log.d("MOVEMENTS_DEBUG", "Query: $competitionId / $cabangId / $roundId")
+
         val listener = firestore
             .collection(COLLECTION_COMPETITIONS).document(competitionId)
             .collection(COLLECTION_CABANG).document(cabangId)
             .collection(COLLECTION_ROUNDS).document(roundId)
             .collection(COLLECTION_MOVEMENTS)
             .addSnapshotListener { snapshot, error ->
+                Log.d("MOVEMENTS_DEBUG", "Docs: ${snapshot?.documents?.size ?: 0}, Error: ${error?.message}")
                 if (error != null) {
                     trySend(emptyList()); return@addSnapshotListener
                 }
                 val movements = snapshot?.documents
                     ?.mapNotNull { it.toObject(MovementDto::class.java)?.toDomain() }
                     ?.sortedBy { it.order } ?: emptyList()
+                Log.d("MOVEMENTS_DEBUG", "Movements: ${movements.size}")
+
                 trySend(movements)
             }
         awaitClose { listener.remove() }

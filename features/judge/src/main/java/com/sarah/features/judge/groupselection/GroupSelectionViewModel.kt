@@ -168,7 +168,11 @@ class GroupSelectionViewModel @Inject constructor(
                             _effect.trySend(GroupSelectionEffect.NavigateToCabangSelection(groupId = session.activeGroup))
                         }
                         SessionPhase.PARTICIPANT_SELECTION -> {
-                            _effect.trySend(GroupSelectionEffect.NavigateToParticipantSelection(groupId = session.activeGroup))
+                            _effect.trySend(GroupSelectionEffect.NavigateToParticipantSelection(
+                                groupId = session.activeGroup,
+                                roundId = session.activeJudgingSessionId,
+                                cabangId = session.activeCabangId
+                            ))
                         }
                         SessionPhase.SCORING -> {
                             val myParticipantId = session.assignedJudges[currentState.currentUserUid]

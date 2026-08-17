@@ -140,11 +140,13 @@ class SessionSelectionViewModel @Inject constructor(
     fun onEvent(event: SessionSelectionEvent) {
         when (event) {
             is SessionSelectionEvent.OnSessionClick -> {
+                val currentState = _state.value
                 _effect.trySend(
                     SessionSelectionEffect.NavigateToParticipantSelection(
                         isBrowsing = true,
-                        groupId = _state.value.currentGroupName,
-                        roundId = event.sessionId
+                        groupId = currentState.currentGroupName,
+                        roundId = event.sessionId,
+                        cabangId = currentState.currentCabangId
                     )
                 )
             }

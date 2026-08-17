@@ -21,6 +21,7 @@ import kotlinx.serialization.Serializable
 data class ParticipantSelectionNavigation(
     val groupId: String? = null,
     val roundId: String? = null,
+    val cabangId: String? = null,
     val isBrowsing: Boolean = false
 ) : Screen
 
