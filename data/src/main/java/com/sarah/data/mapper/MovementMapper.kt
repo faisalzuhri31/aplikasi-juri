@@ -7,4 +7,6 @@ fun MovementDto.toDomain(): Movement = Movement(
     id = id,
     name = name,
     order = order,
+    imageBase64 = imageBase64,
+    adminNotes = adminNotes,
 )

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.features.judge.scoring.section.CurrentMovementCard
+import com.sarah.features.judge.scoring.section.ScoringNotesSection
 import com.sarah.features.judge.scoring.section.TotalErrorCard
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
@@ -73,6 +74,14 @@ fun ScoringScreen(
                         totalError = state.totalError,
                         scoreCount = state.scoreInputs.size,
                         total = state.movements.size,
+                    )
+                }
+
+                item(key = "notes") {
+                    ScoringNotesSection(
+                        notes = state.notes,
+                        onNotesChange = { event(ScoringEvent.OnNotesChange(it)) },
+                        isEnabled = !state.isSubmitted,
                     )
                 }
 

@@ -22,7 +22,13 @@ data class MovementListNavigation(
     val roundId: String,
 ) : Screen
 
-internal fun NavGraphBuilder.movementListScreen(navController: NavController) {
+fun NavController.navigateToMovementList(cabangId: String, roundId: String) {
+    navigate(MovementListNavigation(cabangId, roundId))
+}
+
+internal fun NavGraphBuilder.movementListScreen(
+    navController: NavController,
+) {
     composable<MovementListNavigation> {
         val lifecycleOwner = LocalLifecycleOwner.current
         val viewModel: MovementListViewModel = hiltViewModel()
@@ -44,6 +50,16 @@ internal fun NavGraphBuilder.movementListScreen(navController: NavController) {
                                 snackbarHostState.showSnackbar(data = effect.snackbar)
                             }
                             is MovementListEffect.NavigateBack -> navController.popBackStack()
+                            is MovementListEffect.NavigateToEdit -> {
+                                state.competitionId?.let { compId ->
+                                    navController.navigateToMovementEdit(
+                                        compId,
+                                        state.cabangId ?: "", // Wait, I need to check where cabangId is in state
+                                        state.roundId ?: "",
+                                        effect.movementId
+                                    )
+                                }
+                            }
                         }
                     }
                 }

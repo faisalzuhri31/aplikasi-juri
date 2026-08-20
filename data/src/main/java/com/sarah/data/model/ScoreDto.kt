@@ -21,4 +21,5 @@ data class ScoreDto(
     val groupId: String = "",
     val participantId: String = "",
     val competitionId: String = "",
+    val notes: String = "",
 )

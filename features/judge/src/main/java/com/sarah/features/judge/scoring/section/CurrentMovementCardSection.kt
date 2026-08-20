@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.domain.model.Movement
+import com.sarah.uikit.ui.component.MovementImageDisplay
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +52,31 @@ internal fun CurrentMovementCard(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
             )
+
+            if (!movement.imageBase64.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                MovementImageDisplay(
+                    imageBase64 = movement.imageBase64,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (!movement.adminNotes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = movement.adminNotes ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(8.dp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
 
             Text(
                 text = "Pilih nilai kesalahan (0-16)",

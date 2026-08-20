@@ -105,7 +105,8 @@ class ScoringViewModel @Inject constructor(
                         _state.update {
                             it.copy(
                                 scoreInputs = existingScore.movements,
-                                scoredMovementIds = existingScore.movements.keys
+                                scoredMovementIds = existingScore.movements.keys,
+                                notes = existingScore.notes
                             )
                         }
                         updateRemainingMovements()
@@ -203,6 +204,9 @@ class ScoringViewModel @Inject constructor(
             is ScoringEvent.OnConfirmContinue -> {
                 _state.update { it.copy(showConfirmBackDialog = false) }
             }
+            is ScoringEvent.OnNotesChange -> {
+                _state.update { it.copy(notes = event.notes) }
+            }
         }
     }
 
@@ -241,6 +245,7 @@ class ScoringViewModel @Inject constructor(
                 groupId = groupId,
                 participantId = participantId,
                 competitionId = competitionId,
+                notes = state.notes,
             )
             when (val result = saveScoreProgress(competitionId, participantId, score)) {
                 is AppResult.Success -> {
@@ -307,6 +312,7 @@ class ScoringViewModel @Inject constructor(
                 groupId = groupId,
                 participantId = participantId,
                 competitionId = competitionId,
+                notes = state.notes,
             )
 
             when (val result = submitScore(competitionId, participantId, score)) {

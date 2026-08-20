@@ -1,5 +1,6 @@
 package com.sarah.features.admin.movement.section
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,13 +27,16 @@ import com.sarah.domain.model.Movement
 @Composable
 internal fun MovementCard(
     movement: Movement,
+    onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

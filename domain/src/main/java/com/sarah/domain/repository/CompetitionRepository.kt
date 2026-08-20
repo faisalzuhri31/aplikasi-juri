@@ -37,7 +37,9 @@ interface CompetitionRepository {
         cabangId: String,
         roundId: String,
         name: String,
-        order: Int
+        order: Int,
+        imageBase64: String? = null,
+        adminNotes: String? = null,
     ): AppResult<String>
 
     suspend fun deleteMovement(
@@ -45,5 +47,12 @@ interface CompetitionRepository {
         cabangId: String,
         roundId: String,
         movementId: String
+    ): AppResult<String>
+
+    suspend fun updateMovement(
+        competitionId: String,
+        cabangId: String,
+        roundId: String,
+        movement: Movement
     ): AppResult<String>
 }

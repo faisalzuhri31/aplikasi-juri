@@ -214,13 +214,22 @@ class FirebaseCompetitionDataSource @Inject constructor(
         cabangId: String,
         roundId: String,
         name: String,
-        order: Int
+        order: Int,
+        imageBase64: String? = null,
+        adminNotes: String? = null,
     ): AppResult<String> {
         return try {
             firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
                 .collection(COLLECTION_CABANG).document(cabangId)
                 .collection(COLLECTION_ROUNDS).document(roundId)
-                .collection(COLLECTION_MOVEMENTS).add(MovementDto(name = name, order = order))
+                .collection(COLLECTION_MOVEMENTS).add(
+                    MovementDto(
+                        name = name,
+                        order = order,
+                        imageBase64 = imageBase64,
+                        adminNotes = adminNotes
+                    )
+                )
                 .await()
             AppResult.Success(data = "Berhasil menambah gerakan")
         } catch (e: Exception) {
@@ -242,6 +251,31 @@ class FirebaseCompetitionDataSource @Inject constructor(
             AppResult.Success(data = "Berhasil menghapus gerakan")
         } catch (e: Exception) {
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal menghapus gerakan")
+        }
+    }
+
+    suspend fun updateMovement(
+        competitionId: String,
+        cabangId: String,
+        roundId: String,
+        movement: Movement
+    ): AppResult<String> {
+        return try {
+            firestore.collection(COLLECTION_COMPETITIONS).document(competitionId)
+                .collection(COLLECTION_CABANG).document(cabangId)
+                .collection(COLLECTION_ROUNDS).document(roundId)
+                .collection(COLLECTION_MOVEMENTS).document(movement.id).set(
+                    MovementDto(
+                        id = movement.id,
+                        name = movement.name,
+                        order = movement.order,
+                        imageBase64 = movement.imageBase64,
+                        adminNotes = movement.adminNotes
+                    )
+                ).await()
+            AppResult.Success(data = "Berhasil memperbarui gerakan")
+        } catch (e: Exception) {
+            AppResult.Error.Remote(e.localizedMessage ?: "Gagal memperbarui gerakan")
         }
     }
 }

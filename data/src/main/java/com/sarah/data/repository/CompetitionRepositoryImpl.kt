@@ -39,9 +39,11 @@ class CompetitionRepositoryImpl @Inject constructor(
         cabangId: String,
         roundId: String,
         name: String,
-        order: Int
+        order: Int,
+        imageBase64: String?,
+        adminNotes: String?
     ) =
-        dataSource.addMovement(competitionId, cabangId, roundId, name, order)
+        dataSource.addMovement(competitionId, cabangId, roundId, name, order, imageBase64, adminNotes)
 
     override suspend fun deleteMovement(
         competitionId: String,
@@ -50,4 +52,11 @@ class CompetitionRepositoryImpl @Inject constructor(
         movementId: String
     ) =
         dataSource.deleteMovement(competitionId, cabangId, roundId, movementId)
+
+    override suspend fun updateMovement(
+        competitionId: String,
+        cabangId: String,
+        roundId: String,
+        movement: com.sarah.domain.model.Movement
+    ) = dataSource.updateMovement(competitionId, cabangId, roundId, movement)
 }

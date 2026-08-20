@@ -8,4 +8,5 @@ sealed class ScoringEvent {
     data object OnPreviousUnscored : ScoringEvent()
     data object OnBackPressed : ScoringEvent()
     data object OnConfirmContinue : ScoringEvent()
+    data class OnNotesChange(val notes: String) : ScoringEvent()
 }

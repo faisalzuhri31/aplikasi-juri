@@ -43,7 +43,7 @@ class MovementListViewModel @Inject constructor(
     private val cabangId: String = nav.cabangId
     private val roundId: String = nav.roundId
 
-    private val _state = MutableStateFlow(MovementListUiState())
+    private val _state = MutableStateFlow(MovementListUiState(cabangId = cabangId, roundId = roundId))
     val state: StateFlow<MovementListUiState> = _state.asStateFlow()
 
     private val _effect = Channel<MovementListEffect>(Channel.BUFFERED)
@@ -56,7 +56,7 @@ class MovementListViewModel @Inject constructor(
             .flatMapLatest { competition -> observeMovements(competition.id, cabangId, roundId) }
             .distinctUntilChanged()
             .onEach { movements ->
-                _state.update { it.copy(movements = movements, isLoading = false) }
+                _state.update { it.copy(movementList = movements, isLoading = false) }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
@@ -68,40 +68,53 @@ class MovementListViewModel @Inject constructor(
 
     fun onEvent(event: MovementListEvent) {
         when(event) {
-            is MovementListEvent.OnNewMovementNameChange -> onNewMovementNameChange(event.value)
-            is MovementListEvent.OnAddMovement -> onAddMovement()
-            is MovementListEvent.OnDeleteMovement -> onDeleteMovement(event.movementId)
-            is MovementListEvent.OnNavigateBack -> onNavigateBack()
+            is MovementListEvent.OnNameChange -> onNameChange(event.name)
+            is MovementListEvent.OnAddClick -> onAddClick()
+            is MovementListEvent.OnDeleteClick -> onDeleteClick(event.movementId)
+            is MovementListEvent.OnBackClick -> onBackClick()
+            is MovementListEvent.OnMovementClick -> onMovementClick(event.movementId)
+            is MovementListEvent.OnFabClick -> onFabClick()
         }
     }
 
-    fun onNewMovementNameChange(value: String) {
-        _state.update { it.copy(newMovementName = value) }
+    private fun onNameChange(value: String) {
+        _state.update { it.copy(newName = value) }
     }
 
-    fun onNavigateBack() {
+    private fun onBackClick() {
         _effect.trySend(MovementListEffect.NavigateBack)
     }
 
-    private fun onDeleteMovement(movementId: String) {
+    private fun onDeleteClick(movementId: String) {
         val competitionId = _state.value.competitionId ?: return
         viewModelScope.launch {
             deleteMovement(competitionId, cabangId, roundId, movementId)
         }
     }
 
-    fun onAddMovement() {
+    private fun onMovementClick(movementId: String) {
+        // Navigate to edit screen with movementId
+        // This will be implemented in Navigation
+        _effect.trySend(MovementListEffect.NavigateToEdit(movementId))
+    }
+
+    private fun onFabClick() {
+        // Navigate to edit screen for new movement (empty movementId)
+        _effect.trySend(MovementListEffect.NavigateToEdit(""))
+    }
+
+    private fun onAddClick() {
         val state = _state.value
         val competitionId = state.competitionId ?: return
-        if (state.newMovementName.isBlank() || state.isAdding) return
+        if (state.newName.isBlank() || state.isAdding) return
 
         _state.update { it.copy(isAdding = true) }
 
         viewModelScope.launch {
-            val nextOrder = state.movements.size + 1
-            when(val result = addMovement(competitionId, cabangId, roundId, state.newMovementName, nextOrder)) {
+            val nextOrder = state.movementList.size + 1
+            when(val result = addMovement(competitionId, cabangId, roundId, state.newName, nextOrder)) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isAdding = false, newMovementName = "") }
+                    _state.update { it.copy(isAdding = false, newName = "") }
                 }
                 is AppResult.Error -> {
                     val message = when(result) {

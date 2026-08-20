@@ -19,6 +19,7 @@ data class ScoringUiState(
     val scoredMovementIds: Set<String> = emptySet(),
     val remainingMovements: List<Movement> = emptyList(),
     val currentMovementIndex: Int = 0,
+    val notes: String = "",
 ) {
     val currentMovement: Movement?
         get() = movements.getOrNull(currentMovementIndex)

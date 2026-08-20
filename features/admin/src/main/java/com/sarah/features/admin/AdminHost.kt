@@ -44,6 +44,7 @@ import com.sarah.features.admin.dashboard.adminDashboardScreen
 import com.sarah.features.admin.judge.form.judgeFormScreen
 import com.sarah.features.admin.judge.list.JudgeListNavigation
 import com.sarah.features.admin.judge.list.judgeListScreen
+import com.sarah.features.admin.movement.movementEditScreen
 import com.sarah.features.admin.movement.movementListScreen
 import com.sarah.features.admin.participant.form.participantFormScreen
 import com.sarah.features.admin.participant.list.ParticipantListNavigation
@@ -197,6 +198,7 @@ internal fun AdminHost(
             cabangListScreen(navController = navController)
             roundListScreen(navController = navController)
             movementListScreen(navController = navController)
+            movementEditScreen(navController = navController)
             participantListScreen(navController = navController)
             participantFormScreen(navController = navController)
             profileScreen()
