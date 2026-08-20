@@ -10,7 +10,6 @@ data class MovementEditUiState(
     val name: String = "",
     val imageBase64: String? = null,
     val selectedImageUri: Uri? = null,
-    val adminNotes: String = "",
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val isSuccess: Boolean = false,

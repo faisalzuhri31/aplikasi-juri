@@ -66,7 +66,6 @@ class MovementEditViewModel @Inject constructor(
                         it.copy(
                             name = movement.name,
                             imageBase64 = movement.imageBase64,
-                            adminNotes = movement.adminNotes ?: "",
                             order = movement.order,
                             isLoading = false
                         )
@@ -86,7 +85,6 @@ class MovementEditViewModel @Inject constructor(
         when (event) {
             is MovementEditEvent.OnNameChange -> _state.update { it.copy(name = event.name) }
             is MovementEditEvent.OnImageSelected -> _state.update { it.copy(selectedImageUri = event.uri) }
-            is MovementEditEvent.OnNotesChange -> _state.update { it.copy(adminNotes = event.notes) }
             is MovementEditEvent.OnSaveClick -> onSaveClick()
             is MovementEditEvent.OnBackClick -> _effect.trySend(MovementEditEffect.NavigateBack)
         }
@@ -117,7 +115,7 @@ class MovementEditViewModel @Inject constructor(
                     name = currentState.name,
                     order = currentState.order,
                     imageBase64 = imageBase64,
-                    adminNotes = currentState.adminNotes
+                    adminNotes = null
                 )
                 updateMovement(currentState.competitionId, currentState.cabangId, currentState.roundId, movement)
             } else {
@@ -130,7 +128,7 @@ class MovementEditViewModel @Inject constructor(
                     name = currentState.name,
                     order = nextOrder,
                     imageBase64 = imageBase64,
-                    adminNotes = currentState.adminNotes
+                    adminNotes = null
                 )
             }
 

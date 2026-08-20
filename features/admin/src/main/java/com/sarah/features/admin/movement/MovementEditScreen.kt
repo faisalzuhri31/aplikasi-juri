@@ -168,17 +168,6 @@ fun MovementEditScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = state.adminNotes,
-                onValueChange = { event(MovementEditEvent.OnNotesChange(it)) },
-                label = { Text("Catatan Admin (Opsional)") },
-                placeholder = { Text("Catatan untuk juri...") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                minLines = 3,
-                maxLines = 5
-            )
-
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
