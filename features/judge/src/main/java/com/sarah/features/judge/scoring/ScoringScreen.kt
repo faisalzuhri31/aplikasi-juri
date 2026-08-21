@@ -1,6 +1,5 @@
 package com.sarah.features.judge.scoring
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,7 +102,6 @@ fun ScoringScreen(
 
                         Button(
                             onClick = {
-                                Log.e("TAG", "ScoringScreen: ${state.isLastMovement}", )
                                 if (state.isLastMovement) {
                                     event(ScoringEvent.OnNextStepClick)
                                 } else {

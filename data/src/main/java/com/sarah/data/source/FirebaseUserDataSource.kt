@@ -66,7 +66,6 @@ class FirebaseUserDataSource @Inject constructor(
         photoBase64: String?,
     ): AppResult<User> {
         return try {
-            // Using provided password or generating a random one if empty
             val finalPassword = password.ifBlank { UUID.randomUUID().toString().take(12) }
             
             val result = secondaryAuth.createUserWithEmailAndPassword(email, finalPassword).await()
@@ -98,7 +97,6 @@ class FirebaseUserDataSource @Inject constructor(
                 secondaryAuth.signOut()
                 AppResult.Success(dto.toDomain())
             } catch (e: Exception) {
-                // Rollback Auth
                 result.user?.delete()?.await()
                 secondaryAuth.signOut()
                 throw e

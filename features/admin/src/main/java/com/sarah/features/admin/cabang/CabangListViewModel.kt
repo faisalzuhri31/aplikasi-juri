@@ -49,7 +49,6 @@ class CabangListViewModel @Inject constructor(
             .onEach { list -> _state.update { it.copy(cabangList = list, isLoading = false) } }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing cabang: ${e.message}")
                 _state.update { it.copy(isLoading = false) }
             }
             .launchIn(viewModelScope)

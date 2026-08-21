@@ -2,7 +2,6 @@ package com.sarah.features.admin.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sarah.domain.enum.SessionPhase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveJudgesUseCase
 import com.sarah.domain.usecase.ObserveParticipantsUseCase
@@ -43,7 +42,6 @@ class AdminDashboardViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing competition: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -61,7 +59,6 @@ class AdminDashboardViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -71,7 +68,6 @@ class AdminDashboardViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing judges: ${e.message}")
             }
             .launchIn(viewModelScope)
     }

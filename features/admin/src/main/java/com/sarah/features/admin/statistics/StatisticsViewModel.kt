@@ -40,12 +40,10 @@ class StatisticsViewModel @Inject constructor(
             .flatMapLatest { competition -> observeCompetitionStatistics(competition.id) }
             .distinctUntilChanged()
             .onEach { stats ->
-                android.util.Log.d("STATS_CALC", "ViewModel received new stats: branchCount=${stats.branchStats.size}")
                 _state.update { it.copy(stats = stats, isLoading = false) }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_CRITICAL", "Error observing statistics: ${e.message}")
                 _state.update { it.copy(isLoading = false, isError = true, errorMessage = e.localizedMessage) }
             }
             .launchIn(viewModelScope)

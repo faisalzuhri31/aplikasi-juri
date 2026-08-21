@@ -1,6 +1,5 @@
 package com.sarah.features.judge.scoring
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -88,7 +87,6 @@ class ScoringViewModel @Inject constructor(
                 .onEach { mySubmittedScores = it }
                 .catch { e ->
                     if (e is CancellationException) throw e
-                    Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
                 }
                 .launchIn(viewModelScope)
 
@@ -114,10 +112,6 @@ class ScoringViewModel @Inject constructor(
                 }
                 .catch { e ->
                     if (e is CancellationException) throw e
-                    Log.e(
-                        "FIRESTORE_CRITICAL",
-                        "Error observing my score: ${e.message}"
-                    )
                     _state.update { it.copy(isLoading = false) }
                 }
                 .launchIn(viewModelScope)
@@ -142,7 +136,6 @@ class ScoringViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error observing movements: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -160,17 +153,12 @@ class ScoringViewModel @Inject constructor(
                         }
                         .catch { e ->
                             if (e is CancellationException) throw e
-                            Log.e(
-                                "FIRESTORE_SILENT",
-                                "Error observing rounds: ${e.message}"
-                            )
                         }
                         .launchIn(viewModelScope)
                 }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error in cabang flow: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -185,7 +173,6 @@ class ScoringViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
             }
             .launchIn(viewModelScope)
     }
@@ -348,7 +335,6 @@ class ScoringViewModel @Inject constructor(
     private fun loadNextUnscored() {
         _state.update {
             val nextIndex = (it.currentMovementIndex + 1).coerceAtMost(it.movements.size - 1)
-            Log.e("TAG", "loadNextUnscored: $nextIndex", )
             it.copy(currentMovementIndex = nextIndex)
         }
     }
@@ -356,7 +342,6 @@ class ScoringViewModel @Inject constructor(
     private fun loadPreviousUnscored() {
         _state.update {
             val prevIndex = (it.currentMovementIndex - 1).coerceAtLeast(0)
-            Log.e("TAG", "loadPreviousUnscored: $prevIndex", )
             it.copy(currentMovementIndex = prevIndex)
         }
     }

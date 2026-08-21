@@ -37,8 +37,6 @@ class FirebaseAuthDataSource @Inject constructor(
                     .get()
                     .addOnSuccessListener { doc ->
                         val dto = doc.toObject(UserDto::class.java)
-                        // TODO: remove debug log
-                        android.util.Log.d("FLOW_DEBUG", "User doc dibaca client (observeAuthState): role=${dto?.role}, isActive=${dto?.isActive}, uid=${fbUser.uid}")
                         if (dto != null && dto.isActive) {
                             trySend(AuthState.Authenticated(dto.toDomain()))
                         } else {
@@ -80,8 +78,6 @@ class FirebaseAuthDataSource @Inject constructor(
                 .await()
 
             val dto = userDoc.toObject(UserDto::class.java)
-            // TODO: remove debug log
-            android.util.Log.d("FLOW_DEBUG", "User doc dibaca client (signIn): role=${dto?.role}, isActive=${dto?.isActive}, uid=${fbUser.uid}")
             
             if (dto == null) return AppResult.Error.Remote("Data user tidak ditemukan")
 
@@ -110,8 +106,6 @@ class FirebaseAuthDataSource @Inject constructor(
                 .get()
                 .await()
             val dto = doc.toObject(UserDto::class.java)
-            // TODO: remove debug log
-            android.util.Log.d("FLOW_DEBUG", "User doc dibaca client (getCurrentUser): role=${dto?.role}, isActive=${dto?.isActive}, uid=${fbUser.uid}")
             dto?.toDomain()
         } catch (_: Exception) {
             null

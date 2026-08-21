@@ -1,6 +1,5 @@
 package com.sarah.features.judge.participantselection
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -90,7 +89,6 @@ class ParticipantSelectionViewModel @Inject constructor(
                     }
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        android.util.Log.e("FIRESTORE_SILENT", "Error observing judges: ${e.message}")
                     }
                     .launchIn(viewModelScope)
             }
@@ -137,12 +135,10 @@ class ParticipantSelectionViewModel @Inject constructor(
                     // No-op
                 }.catch { e ->
                     if (e is CancellationException) throw e
-                    android.util.Log.e("FIRESTORE_SILENT", "Error in combined flow: ${e.message}")
                 }.launchIn(viewModelScope)
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing competition: ${e.message}")
             }
             .launchIn(viewModelScope)
     }
@@ -170,8 +166,6 @@ class ParticipantSelectionViewModel @Inject constructor(
         val judgeUid = _state.value.currentUserUid
         val state = _state.value
 
-        Log.d("NAV_LOG Participant", "onParticipantClick 1: ${state.getCurrentUserSelectedParticipant(judgeUid) == participantId}")
-        Log.d("NAV_LOG Participant", "onParticipantClick 2: ${state.isParticipantTakenByOther(participantId, judgeUid)}")
         if (state.getCurrentUserSelectedParticipant(judgeUid) == participantId) {
             viewModelScope.launch {
                 val session = state.session ?: return@launch

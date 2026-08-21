@@ -1,7 +1,6 @@
 package com.sarah.features.admin.movement
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -76,7 +75,6 @@ class MovementEditViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false) }
-                Log.e("MovementEditViewModel", "Error loading movement", e)
             }
         }
     }

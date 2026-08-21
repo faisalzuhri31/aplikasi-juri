@@ -1,6 +1,5 @@
 package com.sarah.features.judge.groupselection
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -77,7 +76,6 @@ class GroupSelectionViewModel @Inject constructor(
                     }
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        Log.e("FIRESTORE_SILENT", "Error observing scores: ${e.message}")
                     }
                     .launchIn(viewModelScope)
             }
@@ -106,7 +104,6 @@ class GroupSelectionViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error observing participants: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -126,14 +123,12 @@ class GroupSelectionViewModel @Inject constructor(
                         }
                         .catch { e ->
                             if (e is CancellationException) throw e
-                            Log.e("FIRESTORE_SILENT", "Error observing rounds: ${e.message}")
                         }
                         .launchIn(viewModelScope)
                 }
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error in cabang flow: ${e.message}")
             }
             .launchIn(viewModelScope)
 
@@ -191,7 +186,6 @@ class GroupSelectionViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                Log.e("FIRESTORE_SILENT", "Error observing session: ${e.message}")
             }
             .launchIn(viewModelScope)
     }

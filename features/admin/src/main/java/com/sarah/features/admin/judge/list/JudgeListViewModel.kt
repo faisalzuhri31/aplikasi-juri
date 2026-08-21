@@ -40,7 +40,6 @@ class JudgeListViewModel @Inject constructor(
             }
             .catch { e ->
                 if (e is CancellationException) throw e
-                android.util.Log.e("FIRESTORE_SILENT", "Error observing judges: ${e.message}")
                 _state.update { it.copy(isLoading = false) }
             }
             .launchIn(viewModelScope)

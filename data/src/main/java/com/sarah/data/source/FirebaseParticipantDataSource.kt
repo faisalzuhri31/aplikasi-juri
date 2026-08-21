@@ -138,20 +138,12 @@ class FirebaseParticipantDataSource @Inject constructor(
                 .collection(COLLECTION_SCORES)
                 .document(documentIdFor(score.judgeId, score.sessionId))
 
-            // TODO: remove debug log
-            android.util.Log.d("FLOW_DEBUG", "submitScore dipanggil. participantRef.path=${participantRef.path}")
-            android.util.Log.d("FLOW_DEBUG", "scoreRef.path=${scoreRef.path}")
-            android.util.Log.d("FLOW_DEBUG", "scoreDto lengkap: $scoreDto")
-            android.util.Log.d("FLOW_DEBUG", "uid saat submit: ${com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid}")
-
             try {
                 firestore.runBatch { batch ->
                     batch.set(scoreRef, scoreDto)
                     batch.update(participantRef, "scoredJudgeCount", FieldValue.increment(1))
                 }.await()
-                android.util.Log.d("FLOW_DEBUG", "Batch submitScore SUKSES")
             } catch (e: Exception) {
-                android.util.Log.e("FLOW_DEBUG", "Batch submitScore GAGAL", e)
                 throw e
             }
 
@@ -220,11 +212,6 @@ class FirebaseParticipantDataSource @Inject constructor(
                             val scores = snapshot?.documents
                                 ?.mapNotNull { it.toObject(ScoreDto::class.java)?.toDomain()?.copy(participantId = participant.id) }
                                 ?: emptyList()
-
-                            android.util.Log.d("STATS_DEBUG", "Fetched direct scores for ${participant.name}: ${scores.size}")
-                            scores.forEach { 
-                                android.util.Log.d("STATS_DEBUG", "  Score: sessionId=${it.sessionId}, totalError=${it.totalError}")
-                            }
 
                             trySend(scores)
                         }

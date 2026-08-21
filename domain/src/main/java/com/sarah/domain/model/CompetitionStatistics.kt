@@ -35,5 +35,5 @@ data class GroupAllAroundResult(
     val groupName: String,
     val totalScore: Double,
     val rank: Int,
-    val branchScores: Map<String, Double> // cabangId to finalScore
+    val branchScores: Map<String, Double>
 )

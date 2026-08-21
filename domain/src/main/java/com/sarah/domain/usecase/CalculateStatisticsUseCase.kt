@@ -15,7 +15,6 @@ class CalculateStatisticsUseCase @Inject constructor() {
         val groups = participants.map { it.group }.distinct().filter { it.isNotBlank() }
         val participantsByGroup = participants.groupBy { it.group }
         
-        // 1. Calculate Branch Statistics
         val branchStats = cabangList.map { cabang ->
             val rounds = roundsByCabang[cabang.id] ?: emptyList()
             
@@ -23,21 +22,19 @@ class CalculateStatisticsUseCase @Inject constructor() {
                 val groupParticipants = participantsByGroup[groupName] ?: emptyList()
                 
                 val roundResults = rounds.map { round ->
-                    // Get scores for all participants in this group for this round
                     val groupScores = groupParticipants.map { participant ->
                         allScores.find {
                             it.participantId == participant.id && it.sessionId == round.id
                         }
                     }
 
-                    // A round is considered "complete" for a group only if all participants have been scored
                     val isComplete = groupScores.all { it != null }
 
                     val totalError = groupScores.sumOf { it?.totalError ?: 0 }
                     val score = if (isComplete && groupParticipants.isNotEmpty()) {
                         (MAX_SCORE_PER_ROUND - totalError).coerceAtLeast(0.0)
                     } else {
-                        0.0 // Score is 0 if any participant in the group hasn't been judged yet
+                        0.0
                     }
 
                     GroupRoundResult(
@@ -52,7 +49,6 @@ class CalculateStatisticsUseCase @Inject constructor() {
                 groupName to (branchTotalScore to roundResults)
             }
             
-            // Assign ranks for this branch
             val rankedGroups = assignRanks(groupResults.map { it.first to it.second.first })
             
             val results = rankedGroups.map { (groupName, score, rank) ->
@@ -71,7 +67,6 @@ class CalculateStatisticsUseCase @Inject constructor() {
             )
         }
         
-        // 2. Calculate All-Around Statistics
         val allAroundResults = groups.map { groupName ->
             val branchScores = branchStats.associate { bStats ->
                 val gResult = bStats.results.find { it.groupName == groupName }

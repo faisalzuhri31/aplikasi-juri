@@ -1,6 +1,5 @@
 package com.sarah.uikit.ui.component
 
-import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,10 +33,7 @@ import com.sarah.uikit.ui.theme.ErrorRedLight
 import com.sarah.uikit.ui.theme.SuccessGreen
 import com.sarah.uikit.ui.theme.SuccessGreenIcon
 import com.sarah.uikit.ui.theme.SuccessGreenLight
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlin.coroutines.coroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -54,13 +50,11 @@ class JuriSnackbarHostState {
         private set
 
     suspend fun showSnackbar(data: SnackbarData, duration: Duration = 3000.milliseconds) {
-        Log.e("TAG", "showSnackbar: $data | $currentSnackbar")
         currentSnackbar = data
         try {
             delay(duration = duration)
         } finally {
             currentSnackbar = null
-            Log.e("TAG", "showSnackbar: $currentSnackbar")
         }
     }
 }
@@ -78,7 +72,6 @@ fun JuriSnackbarHost(
     hostState: JuriSnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    Log.e("TAG", "JuriSnackbarHost: ${hostState.currentSnackbar}" )
     AnimatedVisibility(
         visible = hostState.currentSnackbar != null,
         enter = fadeIn() + slideInVertically { -it },

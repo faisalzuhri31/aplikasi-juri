@@ -104,7 +104,6 @@ class FirebaseSessionDataSource @Inject constructor(
             }.await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            android.util.Log.e("CASCADE_ERROR", "Transaction failed: ${e.message}")
             AppResult.Error.Remote(e.localizedMessage ?: "Gagal")
         }
     }
