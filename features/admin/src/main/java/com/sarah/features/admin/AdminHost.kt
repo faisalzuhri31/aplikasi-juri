@@ -37,6 +37,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.sarah.features.admin.attendance.attendanceScreen
 import com.sarah.features.admin.cabang.CabangListNavigation
 import com.sarah.features.admin.cabang.cabangListScreen
 import com.sarah.features.admin.dashboard.AdminDashboardNavigation
@@ -193,6 +194,7 @@ internal fun AdminHost(
         ) {
             adminDashboardScreen(navController = navController)
             statisticsScreen(navController = navController)
+            attendanceScreen()
             judgeListScreen(navController = navController)
             judgeFormScreen(navController = navController)
             cabangListScreen(navController = navController)

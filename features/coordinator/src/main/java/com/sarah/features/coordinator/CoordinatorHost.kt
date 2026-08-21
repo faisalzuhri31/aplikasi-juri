@@ -4,7 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,13 +37,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sarah.features.admin.statistics.StatisticsNavigation
 import com.sarah.features.admin.statistics.statisticsScreen
-import com.sarah.features.coordinator.screen.attendance.AttendanceNavigation
-import com.sarah.features.coordinator.screen.attendance.attendanceScreen
 import com.sarah.features.coordinator.screen.profile.CoordinatorProfileNavigation
 import com.sarah.features.coordinator.screen.profile.coordinatorProfileScreen
 import com.sarah.uikit.ui.component.JuriConfirmationDialog
 import com.sarah.uikit.ui.screen.Screen
-import androidx.compose.material.icons.filled.BarChart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,11 +84,6 @@ internal fun CoordinatorHost(
 
     val items = listOf(
         CoordinatorBottomNavItem(
-            name = "Absensi",
-            route = AttendanceNavigation,
-            icon = Icons.Default.Checklist,
-        ),
-        CoordinatorBottomNavItem(
             name = "Statistik",
             route = StatisticsNavigation,
             icon = Icons.Default.BarChart,
@@ -103,9 +95,9 @@ internal fun CoordinatorHost(
         ),
     )
 
+    val isStatistics = currentDestination?.hierarchy?.any { it.hasRoute(StatisticsNavigation::class) } == true
     val title = when {
-        currentDestination?.hierarchy?.any { it.hasRoute(AttendanceNavigation::class) } == true -> "Absensi Peserta"
-        currentDestination?.hierarchy?.any { it.hasRoute(StatisticsNavigation::class) } == true -> "Statistik Nilai"
+        isStatistics -> "Statistik Nilai"
         currentDestination?.hierarchy?.any { it.hasRoute(CoordinatorProfileNavigation::class) } == true -> "Profil Saya"
         else -> "Koordinator"
     }
@@ -113,19 +105,21 @@ internal fun CoordinatorHost(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                ),
-            )
+            if (!isStatistics) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
         },
         bottomBar = {
             NavigationBar {
@@ -154,9 +148,8 @@ internal fun CoordinatorHost(
         NavHost(
             modifier = Modifier.padding(paddingValues = innerPadding),
             navController = navController,
-            startDestination = AttendanceNavigation,
+            startDestination = StatisticsNavigation,
         ) {
-            attendanceScreen()
             statisticsScreen(navController = navController)
             coordinatorProfileScreen()
         }

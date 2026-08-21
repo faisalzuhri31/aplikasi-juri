@@ -5,4 +5,5 @@ sealed class AdminDashboardEffect {
     data object NavigateToParticipantList : AdminDashboardEffect()
     data object NavigateToStatistics : AdminDashboardEffect()
     data object NavigateToSessionList : AdminDashboardEffect()
+    data object NavigateToAttendance : AdminDashboardEffect()
 }

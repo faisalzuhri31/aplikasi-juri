@@ -15,6 +15,7 @@ import com.sarah.features.admin.cabang.CabangListNavigation
 import com.sarah.features.admin.movement.MovementListNavigation
 import com.sarah.features.admin.participant.list.ParticipantListNavigation
 import com.sarah.features.admin.statistics.StatisticsNavigation
+import com.sarah.features.admin.attendance.AttendanceNavigation
 import com.sarah.uikit.ui.screen.Screen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,6 +51,9 @@ internal fun NavGraphBuilder.adminDashboardScreen(navController: NavController) 
                             }
                             AdminDashboardEffect.NavigateToSessionList -> navController.navigate(
                                 CabangListNavigation
+                            )
+                            AdminDashboardEffect.NavigateToAttendance -> navController.navigate(
+                                AttendanceNavigation
                             )
                         }
                     }

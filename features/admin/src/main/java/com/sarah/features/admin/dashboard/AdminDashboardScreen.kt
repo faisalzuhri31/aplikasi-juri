@@ -128,6 +128,17 @@ fun AdminDashboardScreen(
                     onClick = { event(AdminDashboardEvent.OnStatisticsClick) }
                 )
             }
+
+            item {
+                AdminMenuCard(
+                    title = "Absensi Peserta",
+                    description = "Kelola kehadiran peserta lomba",
+                    icon = Icons.Rounded.HowToReg,
+                    iconBgColor = Color(0xFFFFF3E0),
+                    iconColor = Color(0xFFE65100),
+                    onClick = { event(AdminDashboardEvent.OnAttendanceClick) }
+                )
+            }
         }
     }
 }

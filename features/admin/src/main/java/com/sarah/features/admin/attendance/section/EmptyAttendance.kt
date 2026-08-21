@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance.section
+package com.sarah.features.admin.attendance.section
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun EmptyAttendance() {
+fun EmptyAttendance() {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

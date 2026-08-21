@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance.section
+package com.sarah.features.admin.attendance.section
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun AttendanceSummaryBar(present: Int, total: Int) {
+fun AttendanceSummaryBar(present: Int, total: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

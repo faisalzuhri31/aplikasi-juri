@@ -1,12 +1,14 @@
-package com.sarah.features.coordinator.screen.attendance
+package com.sarah.features.admin.attendance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sarah.domain.enum.UserRole
 import com.sarah.domain.result.AppResult
+import com.sarah.domain.usecase.GetCurrentUserUseCase
 import com.sarah.domain.usecase.ObserveActiveCompetitionUseCase
 import com.sarah.domain.usecase.ObserveParticipantsUseCase
 import com.sarah.domain.usecase.UpdatePresenceUseCase
-import com.sarah.features.coordinator.screen.attendance.section.AttendanceEvent
+import com.sarah.features.admin.attendance.section.AttendanceEvent
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +34,7 @@ class AttendanceViewModel @Inject constructor(
     observeActiveCompetition: ObserveActiveCompetitionUseCase,
     observeParticipants: ObserveParticipantsUseCase,
     private val updatePresence: UpdatePresenceUseCase,
+    private val getCurrentUser: GetCurrentUserUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AttendanceUiState())
@@ -87,18 +90,32 @@ class AttendanceViewModel @Inject constructor(
         val competitionId = _state.value.competitionId ?: return
 
         if (participantId in processingIds) return
-        processingIds.add(participantId)
-
-        val previousState = _state.value.participants
-
-        _state.update { currentState ->
-            val updatedList = currentState.participants.map {
-                if (it.id == participantId) it.copy(isPresent = isPresent) else it
-            }
-            currentState.copy(participants = updatedList)
-        }
-
+        
         viewModelScope.launch {
+            val user = getCurrentUser()
+            if (user?.role != UserRole.ADMIN) {
+                _effect.trySend(
+                    AttendanceEffect.ShowSnackbar(
+                        SnackbarData(
+                            message = "Hanya Admin yang dapat mengubah absensi",
+                            type = SnackbarType.ERROR,
+                        )
+                    )
+                )
+                return@launch
+            }
+
+            processingIds.add(participantId)
+
+            val previousState = _state.value.participants
+
+            _state.update { currentState ->
+                val updatedList = currentState.participants.map {
+                    if (it.id == participantId) it.copy(isPresent = isPresent) else it
+                }
+                currentState.copy(participants = updatedList)
+            }
+
             val result = updatePresence(
                 competitionId = competitionId,
                 participantId = participantId,

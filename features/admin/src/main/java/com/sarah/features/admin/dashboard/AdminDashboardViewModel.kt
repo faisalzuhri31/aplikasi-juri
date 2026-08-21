@@ -83,7 +83,12 @@ class AdminDashboardViewModel @Inject constructor(
             AdminDashboardEvent.OnMovementListClick -> onCabangListClick()
             AdminDashboardEvent.OnStatisticsClick -> onStatisticsClick()
             AdminDashboardEvent.OnSessionListClick -> onCabangListClick()
+            AdminDashboardEvent.OnAttendanceClick -> onAttendanceClick()
         }
+    }
+
+    private fun onAttendanceClick() {
+        _effect.trySend(AdminDashboardEffect.NavigateToAttendance)
     }
 
     fun onJudgeListClick() {

@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance.section
+package com.sarah.features.admin.attendance.section
 
 sealed class AttendanceEvent {
     data class OnToggleAttendance(

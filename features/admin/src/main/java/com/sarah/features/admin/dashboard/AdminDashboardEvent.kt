@@ -6,4 +6,5 @@ sealed class AdminDashboardEvent {
     data object OnMovementListClick : AdminDashboardEvent()
     data object OnStatisticsClick : AdminDashboardEvent()
     data object OnSessionListClick : AdminDashboardEvent()
+    data object OnAttendanceClick : AdminDashboardEvent()
 }

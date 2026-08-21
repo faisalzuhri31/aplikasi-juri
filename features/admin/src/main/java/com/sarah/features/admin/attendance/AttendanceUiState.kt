@@ -1,7 +1,6 @@
-package com.sarah.features.coordinator.screen.attendance
+package com.sarah.features.admin.attendance
 
 import com.sarah.domain.model.Participant
-import com.sarah.uikit.ui.component.SnackbarData
 
 data class AttendanceUiState(
     val participants: List<Participant> = emptyList(),

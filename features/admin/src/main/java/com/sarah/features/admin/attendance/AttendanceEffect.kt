@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance
+package com.sarah.features.admin.attendance
 
 import com.sarah.uikit.ui.component.SnackbarData
 

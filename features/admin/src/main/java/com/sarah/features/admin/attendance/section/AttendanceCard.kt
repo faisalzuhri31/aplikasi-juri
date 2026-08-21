@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance.section
+package com.sarah.features.admin.attendance.section
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.sarah.domain.model.Participant
 
 @Composable
-internal fun AttendanceCard(
+fun AttendanceCard(
     participant: Participant,
     onToggle: (isChecked: Boolean) -> Unit,
 ) {

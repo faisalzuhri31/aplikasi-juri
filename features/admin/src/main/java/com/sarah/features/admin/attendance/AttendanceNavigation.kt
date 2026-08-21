@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance
+package com.sarah.features.admin.attendance
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 object AttendanceNavigation : Screen
 
-internal fun NavGraphBuilder.attendanceScreen() {
+fun NavGraphBuilder.attendanceScreen() {
     composable<AttendanceNavigation> {
         val viewModel: AttendanceViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()

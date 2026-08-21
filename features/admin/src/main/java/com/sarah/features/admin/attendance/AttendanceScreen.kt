@@ -1,4 +1,4 @@
-package com.sarah.features.coordinator.screen.attendance
+package com.sarah.features.admin.attendance
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.sarah.features.coordinator.screen.attendance.section.AttendanceCard
-import com.sarah.features.coordinator.screen.attendance.section.AttendanceEvent
-import com.sarah.features.coordinator.screen.attendance.section.AttendanceSummaryBar
-import com.sarah.features.coordinator.screen.attendance.section.EmptyAttendance
+import com.sarah.features.admin.attendance.section.AttendanceCard
+import com.sarah.features.admin.attendance.section.AttendanceEvent
+import com.sarah.features.admin.attendance.section.AttendanceSummaryBar
+import com.sarah.features.admin.attendance.section.EmptyAttendance
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
 
