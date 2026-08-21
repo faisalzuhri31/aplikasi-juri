@@ -1,5 +1,8 @@
 package com.sarah.features.judge.profile.screen
 
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,9 +25,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.features.judge.profile.ProfileJudgeEvent
@@ -35,6 +41,19 @@ internal fun ProfileJudgeScreen(
     state: ProfileJudgeUiState,
     event: (ProfileJudgeEvent) -> Unit
 ) {
+    val profileBitmap = remember(state.photoBase64) {
+        if (!state.photoBase64.isNullOrEmpty()) {
+            try {
+                val imageBytes = Base64.decode(state.photoBase64, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)?.asImageBitmap()
+            } catch (e: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -49,12 +68,21 @@ internal fun ProfileJudgeScreen(
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = "Profile Avatar",
-                modifier = Modifier.size(60.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            if (profileBitmap != null) {
+                Image(
+                    bitmap = profileBitmap,
+                    contentDescription = "Profile Avatar",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Profile Avatar",
+                    modifier = Modifier.size(60.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
         }
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -87,7 +115,6 @@ internal fun ProfileJudgeScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ProfileItem(label = "Email", value = state.email)
                 ProfileItem(label = "Username", value = state.username)
                 ProfileItem(label = "Status", value = if (state.isActive) "Active" else "Inactive")
                 ProfileItem(label = "Judge Number", value = state.judgeNumber.toString())

@@ -42,7 +42,8 @@ class ProfileJudgeViewModel @Inject constructor(
                         username = u.username,
                         isActive = u.isActive,
                         judgeNumber = u.judgeNumber,
-                        expertise = u.expertise
+                        expertise = u.expertise,
+                        photoBase64 = u.photoBase64
                     )
                 }
             }

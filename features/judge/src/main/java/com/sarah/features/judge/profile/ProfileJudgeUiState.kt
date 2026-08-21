@@ -7,5 +7,6 @@ data class ProfileJudgeUiState(
     val username: String = "",
     val isActive: Boolean = false,
     val judgeNumber: Int = 0,
-    val expertise: String = ""
+    val expertise: String = "",
+    val photoBase64: String? = null
 )
