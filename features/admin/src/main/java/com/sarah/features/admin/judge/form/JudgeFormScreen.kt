@@ -1,5 +1,11 @@
 package com.sarah.features.admin.judge.form
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,17 +17,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +42,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +52,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sarah.features.admin.judge.enum.JudgeFormMode
 import com.sarah.features.admin.judge.form.section.SectionCard
+import com.sarah.uikit.ui.component.Base64ImageDisplay
 import com.sarah.uikit.ui.component.JuriPrimaryButton
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
@@ -53,6 +65,12 @@ fun JudgeFormScreen(
     event: (JudgeFormEvent) -> Unit,
     snackbarHostState: JuriSnackbarHostState,
 ) {
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        event(JudgeFormEvent.OnPhotoSelected(uri))
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -86,6 +104,61 @@ fun JudgeFormScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Photo Profile Section
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(120.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(enabled = !state.isLoading) {
+                                photoPicker.launch("image/*")
+                            }
+                            .border(
+                                width = if (state.photoBase64 != null) 2.dp else 1.dp,
+                                color = if (state.photoBase64 != null)
+                                    MaterialTheme.colorScheme.primary
+                                else
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (state.photoBase64 != null) {
+                            Base64ImageDisplay(
+                                imageBase64 = state.photoBase64,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                                contentDescription = "Foto Profil Juri"
+                            )
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AddAPhoto,
+                                    contentDescription = "Pilih Foto",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Pilih Foto",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+
                 SectionCard(title = "Data Diri") {
                     JuriTextField(
                         value = state.displayName,
@@ -145,25 +218,6 @@ fun JudgeFormScreen(
                         errorMessage = state.usernameError,
                         imeAction = ImeAction.Next,
                         enabled = !state.isLoading && state.mode == JudgeFormMode.CREATE,
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    JuriTextField(
-                        value = state.email,
-                        onValueChange = { event(JudgeFormEvent.OnEmailChange(email = it)) },
-                        label = "Email",
-                        placeholder = "juri@gmail.com",
-                        leadingIcon = {
-                            Icon(
-                                Icons.Rounded.Email, null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        errorMessage = state.emailError,
-                        imeAction = ImeAction.Next,
-                        keyboardType = KeyboardType.Email,
-                        enabled = !state.isLoading,
                     )
 
                     if (state.mode == JudgeFormMode.CREATE) {
@@ -240,10 +294,19 @@ fun JudgeFormScreen(
                     onClick = { event(JudgeFormEvent.OnSaveClick) },
                     isLoading = state.isLoading,
                     enabled = state.displayName.isNotBlank()
-                            && state.email.isNotBlank()
+                            && (state.photoBase64 != null || state.mode == JudgeFormMode.EDIT)
                             && (state.mode == JudgeFormMode.EDIT
                             || (state.username.isNotBlank() && state.password.isNotBlank())),
                 )
+
+                if (state.isLoading && state.loadingMessage != null) {
+                    Text(
+                        text = state.loadingMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
+                }
 
                 Spacer(Modifier.height(24.dp))
             }

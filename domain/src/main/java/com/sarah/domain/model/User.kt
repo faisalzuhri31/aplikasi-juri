@@ -11,4 +11,5 @@ data class User(
     val isActive: Boolean = true,
     val judgeNumber: Int = 0,
     val expertise: String = "",
+    val photoBase64: String? = null,
 )

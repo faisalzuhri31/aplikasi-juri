@@ -42,9 +42,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.sarah.uikit.ui.component.Base64ImageDisplay
 import com.sarah.uikit.ui.component.JuriSnackbarHost
 import com.sarah.uikit.ui.component.JuriSnackbarHostState
-import com.sarah.uikit.ui.component.MovementImageDisplay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,7 +142,7 @@ fun MovementEditScreen(
                             contentScale = ContentScale.Crop
                         )
                     } else if (state.imageBase64 != null) {
-                        MovementImageDisplay(
+                        Base64ImageDisplay(
                             imageBase64 = state.imageBase64,
                             modifier = Modifier.fillMaxSize()
                         )

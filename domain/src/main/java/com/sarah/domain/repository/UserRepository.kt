@@ -16,6 +16,7 @@ interface UserRepository {
         displayName: String,
         judgeNumber: Int,
         expertise: String,
+        photoBase64: String?,
     ): AppResult<User>
 
     suspend fun updateJudge(
@@ -26,6 +27,7 @@ interface UserRepository {
         judgeNumber: Int,
         expertise: String,
         isActive: Boolean,
+        photoBase64: String?,
     ): AppResult<String>
 
     suspend fun updateJudgePassword(newPassword: String): AppResult<String>

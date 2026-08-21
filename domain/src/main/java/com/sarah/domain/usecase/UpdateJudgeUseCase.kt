@@ -11,37 +11,29 @@ class UpdateJudgeUseCase @Inject constructor(
     suspend operator fun invoke(
         uid: String,
         username: String,
-        email: String,
         displayName: String,
         judgeNumber: Int,
         expertise: String,
         isActive: Boolean,
+        photoBase64: String?,
     ): AppResult<String> {
-        val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\$".toRegex()
         if (displayName.isBlank())
             return AppResult.Error.Validation(
                 field = ValidationField.UPDATE_JUDGE,
                 message = "Nama tidak boleh kosong"
             )
-        if (email.isBlank())
-            return AppResult.Error.Validation(
-                field = ValidationField.UPDATE_JUDGE,
-                message = "Email tidak boleh kosong"
-            )
-        if (!email.matches(emailRegex))
-            return AppResult.Error.Validation(
-                field = ValidationField.UPDATE_JUDGE,
-                message = "Format email tidak valid"
-            )
+
+        val email = "${username.trim().lowercase()}@gmail.com"
 
         return repository.updateJudge(
             uid = uid,
             username = username.trim().lowercase(),
-            email = email.trim().lowercase(),
+            email = email,
             displayName = displayName.trim(),
             judgeNumber = judgeNumber,
             expertise = expertise.trim(),
-            isActive = isActive
+            isActive = isActive,
+            photoBase64 = photoBase64
         )
     }
 }

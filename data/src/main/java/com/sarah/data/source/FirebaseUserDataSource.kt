@@ -11,6 +11,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -62,34 +63,46 @@ class FirebaseUserDataSource @Inject constructor(
         displayName: String,
         judgeNumber: Int,
         expertise: String,
+        photoBase64: String?,
     ): AppResult<User> {
         return try {
-            val result = secondaryAuth.createUserWithEmailAndPassword(email, password).await()
+            // Using provided password or generating a random one if empty
+            val finalPassword = password.ifBlank { UUID.randomUUID().toString().take(12) }
+            
+            val result = secondaryAuth.createUserWithEmailAndPassword(email, finalPassword).await()
             val uid = result.user?.uid
                 ?: return AppResult.Error.Remote(message = "Gagal membuat akun")
 
-            val dto = UserDto(
-                uid = uid,
-                email = email,
-                username = username,
-                displayName = displayName,
-                role = "judge",
-                isActive = true,
-                judgeNumber = judgeNumber,
-                expertise = expertise,
-            )
-            firestore.collection(COLLECTION_USERS)
-                .document(uid)
-                .set(dto)
-                .await()
+            try {
+                val dto = UserDto(
+                    uid = uid,
+                    email = email,
+                    username = username,
+                    displayName = displayName,
+                    role = "judge",
+                    isActive = true,
+                    judgeNumber = judgeNumber,
+                    expertise = expertise,
+                    photoBase64 = photoBase64
+                )
+                firestore.collection(COLLECTION_USERS)
+                    .document(uid)
+                    .set(dto)
+                    .await()
 
-            firestore.collection(COLLECTION_USERNAMES)
-                .document(username)
-                .set(mapOf("email" to email))
-                .await()
+                firestore.collection(COLLECTION_USERNAMES)
+                    .document(username)
+                    .set(mapOf("email" to email))
+                    .await()
 
-            secondaryAuth.signOut()
-            AppResult.Success(dto.toDomain())
+                secondaryAuth.signOut()
+                AppResult.Success(dto.toDomain())
+            } catch (e: Exception) {
+                // Rollback Auth
+                result.user?.delete()?.await()
+                secondaryAuth.signOut()
+                throw e
+            }
 
         } catch (e: Exception) {
             secondaryAuth.signOut()
@@ -105,20 +118,22 @@ class FirebaseUserDataSource @Inject constructor(
         judgeNumber: Int,
         expertise: String,
         isActive: Boolean,
+        photoBase64: String?,
     ): AppResult<String> {
         return try {
+            val updateData = mutableMapOf<String, Any>(
+                "username" to username,
+                "email" to email,
+                "displayName" to displayName,
+                "judgeNumber" to judgeNumber,
+                "expertise" to expertise,
+                "isActive" to isActive,
+            )
+            photoBase64?.let { updateData["photoBase64"] = it }
+
             firestore.collection(COLLECTION_USERS)
                 .document(uid)
-                .update(
-                    mapOf(
-                        "username" to username,
-                        "email" to email,
-                        "displayName" to displayName,
-                        "judgeNumber" to judgeNumber,
-                        "expertise" to expertise,
-                        "isActive" to isActive,
-                    )
-                )
+                .update(updateData)
                 .await()
 
             firestore.collection(COLLECTION_USERNAMES)

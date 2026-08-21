@@ -26,8 +26,9 @@ class UserRepositoryImpl @Inject constructor(
         displayName: String,
         judgeNumber: Int,
         expertise: String,
+        photoBase64: String?,
     ): AppResult<User> =
-        dataSource.createJudge(username, email, password, displayName, judgeNumber, expertise)
+        dataSource.createJudge(username, email, password, displayName, judgeNumber, expertise, photoBase64)
 
     override suspend fun updateJudge(
         uid: String,
@@ -37,8 +38,9 @@ class UserRepositoryImpl @Inject constructor(
         judgeNumber: Int,
         expertise: String,
         isActive: Boolean,
+        photoBase64: String?,
     ): AppResult<String> =
-        dataSource.updateJudge(uid, username, email, displayName, judgeNumber, expertise, isActive)
+        dataSource.updateJudge(uid, username, email, displayName, judgeNumber, expertise, isActive, photoBase64)
 
     override suspend fun updateJudgePassword(
         newPassword: String

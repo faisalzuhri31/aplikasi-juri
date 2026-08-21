@@ -1,7 +1,10 @@
 package com.sarah.features.admin.judge.form
 
+import android.app.Application
+import android.net.Uri
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.sarah.domain.result.AppResult
@@ -11,6 +14,7 @@ import com.sarah.domain.usecase.UpdateJudgeUseCase
 import com.sarah.features.admin.judge.enum.JudgeFormMode
 import com.sarah.uikit.ui.component.SnackbarData
 import com.sarah.uikit.ui.component.SnackbarType
+import com.sarah.uikit.util.ImageCompressionUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,11 +28,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class JudgeFormViewModel @Inject constructor(
+    application: Application,
     private val createJudge: CreateJudgeUseCase,
     private val updateJudge: UpdateJudgeUseCase,
     private val observeJudges: ObserveJudgesUseCase,
     savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(JudgeFormUiState())
     val state: StateFlow<JudgeFormUiState> = _state.asStateFlow()
@@ -52,10 +57,10 @@ class JudgeFormViewModel @Inject constructor(
                     uid = judge.uid,
                     displayName = judge.displayName,
                     username = judge.username,
-                    email = judge.email,
                     expertise = judge.expertise,
                     judgeNumber = judge.judgeNumber,
                     isActive = judge.isActive,
+                    photoBase64 = judge.photoBase64
                 )
             }
         }
@@ -72,7 +77,7 @@ class JudgeFormViewModel @Inject constructor(
             is JudgeFormEvent.OnNavigateBack -> onNavigateBack()
             is JudgeFormEvent.OnTogglePasswordVisibility -> onTogglePasswordVisibility()
             is JudgeFormEvent.OnUsernameChange -> onUsernameChange(value = event.username)
-            is JudgeFormEvent.OnEmailChange -> onEmailChange(value = event.email)
+            is JudgeFormEvent.OnPhotoSelected -> onPhotoSelected(uri = event.uri)
         }
     }
 
@@ -82,10 +87,6 @@ class JudgeFormViewModel @Inject constructor(
 
     fun onUsernameChange(value: String) {
         _state.update { it.copy(username = value, usernameError = null) }
-    }
-
-    fun onEmailChange(value: String) {
-        _state.update { it.copy(email = value, emailError = null) }
     }
 
     fun onPasswordChange(value: String) {
@@ -108,26 +109,69 @@ class JudgeFormViewModel @Inject constructor(
         _state.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
+    fun onPhotoSelected(uri: Uri?) {
+        if (uri == null) {
+            _state.update { it.copy(selectedPhotoUri = null, photoBase64 = null) }
+            return
+        }
+
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, loadingMessage = "Memproses foto...") }
+            try {
+                val base64 = ImageCompressionUtils.compressAndEncodeToBase64(
+                    context = getApplication(),
+                    uri = uri,
+                    maxWidth = 512,
+                    maxHeight = 512,
+                    targetSizeBytes = 100 * 1024
+                )
+
+                if (base64 != null) {
+                    _state.update { it.copy(selectedPhotoUri = uri, photoBase64 = base64, isLoading = false, loadingMessage = null) }
+                } else {
+                    _state.update { it.copy(isLoading = false, loadingMessage = null) }
+                    showError("Gagal memproses foto")
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isLoading = false, loadingMessage = null) }
+                showError("Error memproses foto: ${e.localizedMessage}")
+            }
+        }
+    }
+
     fun onNavigateBack() = viewModelScope.launch {
         _effect.trySend(JudgeFormEffect.NavigateBack)
+    }
+
+    private fun showError(message: String) {
+        _effect.trySend(
+            JudgeFormEffect.ShowSnackbar(
+                SnackbarData(message = message, type = SnackbarType.ERROR)
+            )
+        )
     }
 
     fun onSaveClick() {
         val state = _state.value
         if (state.isLoading) return
 
-        _state.update { it.copy(isLoading = true) }
+        if (state.photoBase64 == null && state.mode == JudgeFormMode.CREATE) {
+            showError("Foto profil wajib diupload")
+            return
+        }
+
+        _state.update { it.copy(isLoading = true, loadingMessage = "Sedang menyimpan...") }
 
         viewModelScope.launch {
             val result: AppResult<Unit> = when (state.mode) {
                 JudgeFormMode.CREATE -> {
                     val createResponse = createJudge(
                         username = state.username,
-                        email = state.email,
                         password = state.password,
                         displayName = state.displayName,
                         judgeNumber = state.judgeNumber,
                         expertise = state.expertise,
+                        photoBase64 = state.photoBase64
                     )
 
                     when (createResponse) {
@@ -141,11 +185,11 @@ class JudgeFormViewModel @Inject constructor(
                     val updateResponse = updateJudge(
                         uid = state.uid,
                         username = state.username,
-                        email = state.email,
                         displayName = state.displayName,
                         judgeNumber = state.judgeNumber,
                         expertise = state.expertise,
                         isActive = state.isActive,
+                        photoBase64 = state.photoBase64
                     )
 
                     when (updateResponse) {
@@ -158,7 +202,7 @@ class JudgeFormViewModel @Inject constructor(
 
             when (result) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isLoading = false) }
+                    _state.update { it.copy(isLoading = false, loadingMessage = null) }
                     _effect.trySend(JudgeFormEffect.NavigateBack)
                 }
 
@@ -169,7 +213,7 @@ class JudgeFormViewModel @Inject constructor(
                     }
 
                     _state.update {
-                        it.copy(isLoading = false)
+                        it.copy(isLoading = false, loadingMessage = null)
                     }
 
                     _effect.trySend(

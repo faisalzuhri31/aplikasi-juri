@@ -15,4 +15,5 @@ data class UserDto(
     var isActive: Boolean = true,
     val judgeNumber: Int = 0,
     val expertise: String = "",
+    val photoBase64: String? = null,
 )

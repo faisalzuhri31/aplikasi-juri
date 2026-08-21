@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sarah.domain.model.Movement
-import com.sarah.uikit.ui.component.MovementImageDisplay
+import com.sarah.uikit.ui.component.Base64ImageDisplay
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +55,7 @@ internal fun CurrentMovementCard(
 
             if (!movement.imageBase64.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                MovementImageDisplay(
+                Base64ImageDisplay(
                     imageBase64 = movement.imageBase64,
                     modifier = Modifier.fillMaxWidth()
                 )

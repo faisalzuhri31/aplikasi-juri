@@ -17,4 +17,21 @@ fun UserDto.toDomain(): User = User(
     isActive    = isActive,
     judgeNumber = judgeNumber,
     expertise   = expertise,
+    photoBase64 = photoBase64
+)
+
+fun User.toDto(): UserDto = UserDto(
+    uid = uid,
+    email = email,
+    username = username,
+    displayName = displayName,
+    role = when (role) {
+        UserRole.ADMIN -> "admin"
+        UserRole.COORDINATOR -> "coordinator"
+        UserRole.JUDGE -> "judge"
+    },
+    isActive = isActive,
+    judgeNumber = judgeNumber,
+    expertise = expertise,
+    photoBase64 = photoBase64
 )
