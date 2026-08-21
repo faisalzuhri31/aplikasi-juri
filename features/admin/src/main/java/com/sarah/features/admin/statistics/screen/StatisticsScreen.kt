@@ -21,8 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sarah.domain.model.ParticipantAllAroundResult
-import com.sarah.domain.model.ParticipantBranchResult
+import com.sarah.domain.model.GroupAllAroundResult
+import com.sarah.domain.model.GroupBranchResult
 import com.sarah.features.admin.statistics.StatisticsEvent
 import com.sarah.features.admin.statistics.StatisticsUiState
 
@@ -33,12 +33,6 @@ fun StatisticsScreen(
     event: (StatisticsEvent) -> Unit,
 ) {
     val stats = state.stats
-    
-    android.util.Log.d("STATS_UI", "Rendering StatisticsScreen: isLoading=${state.isLoading}, selectedCabangId=${state.selectedCabangId}, statsPresent=${stats != null}")
-    stats?.branchStats?.forEach { branch ->
-        val resultCount = branch.results.size
-        android.util.Log.d("STATS_UI", "Branch ${branch.cabangName}: results=$resultCount")
-    }
 
     Scaffold(
         topBar = {
@@ -129,7 +123,7 @@ fun StatisticsScreen(
                     // Ranking List
                     item {
                         Text(
-                            text = if (state.selectedCabangId == null) "Peringkat All-Around" else "Peringkat Cabang",
+                            text = if (state.selectedCabangId == null) "Peringkat Kelompok (All-Around)" else "Peringkat Kelompok (Cabang)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(top = 8.dp)
@@ -138,7 +132,7 @@ fun StatisticsScreen(
 
                     if (state.selectedCabangId == null) {
                         val allAroundResults = stats?.allAroundStats?.results
-                            ?.filter { state.selectedGroup == null || it.participant.group == state.selectedGroup }
+                            ?.filter { state.selectedGroup == null || it.groupName == state.selectedGroup }
                             ?: emptyList()
 
                         if (allAroundResults.isEmpty()) {
@@ -151,7 +145,7 @@ fun StatisticsScreen(
                     } else {
                         val branch = stats?.branchStats?.find { it.cabangId == state.selectedCabangId }
                         val branchResults = branch?.results
-                            ?.filter { state.selectedGroup == null || it.participant.group == state.selectedGroup }
+                            ?.filter { state.selectedGroup == null || it.groupName == state.selectedGroup }
                             ?: emptyList()
 
                         if (branchResults.isEmpty()) {
@@ -170,8 +164,8 @@ fun StatisticsScreen(
 
 @Composable
 private fun GroupBarChart(state: StatisticsUiState) {
-    val groupAverages = state.groupAverages
-    if (groupAverages.isEmpty()) return
+    val groupScores = state.groupScores
+    if (groupScores.isEmpty()) return
 
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -185,14 +179,14 @@ private fun GroupBarChart(state: StatisticsUiState) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Rata-rata Skor per Kelompok",
+                text = "Skor per Kelompok",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
 
-            val maxValue = remember(groupAverages) {
-                groupAverages.values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
+            val maxValue = remember(groupScores) {
+                groupScores.values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
             }
 
             Row(
@@ -202,20 +196,20 @@ private fun GroupBarChart(state: StatisticsUiState) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                groupAverages.entries.sortedBy { it.key }.forEach { (group, avg) ->
+                groupScores.entries.sortedBy { it.key }.forEach { (group, score) ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            text = String.format("%.2f", avg),
+                            text = String.format("%.1f", score),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor,
                         )
 
-                        val barHeightFraction = (avg / maxValue).toFloat()
+                        val barHeightFraction = (score / maxValue).toFloat()
 
                         Canvas(
                             modifier = Modifier
@@ -246,11 +240,11 @@ private fun GroupBarChart(state: StatisticsUiState) {
 }
 
 @Composable
-private fun AllAroundRankCard(result: ParticipantAllAroundResult) {
+private fun AllAroundRankCard(result: GroupAllAroundResult) {
     RankCard(
         rank = result.rank,
-        name = result.participant.name,
-        group = result.participant.group,
+        name = result.groupName,
+        group = "Kelompok",
         scoreLabel = "Total Skor",
         scoreValue = String.format("%.1f", result.totalScore),
         secondaryInfo = null,
@@ -259,17 +253,17 @@ private fun AllAroundRankCard(result: ParticipantAllAroundResult) {
 }
 
 @Composable
-private fun BranchRankCard(result: ParticipantBranchResult) {
-    val hasScores = result.roundResults.any { it.judgeErrors.isNotEmpty() }
-    val totalError = if (hasScores) result.roundResults.sumOf { it.judgeErrors.average().takeIf { !it.isNaN() } ?: 0.0 } else 0.0
+private fun BranchRankCard(result: GroupBranchResult) {
+    val hasScores = result.roundResults.any { it.totalError > 0 || it.score > 0 }
+    val totalError = result.roundResults.sumOf { it.totalError }
     
     RankCard(
         rank = result.rank,
-        name = result.participant.name,
-        group = result.participant.group,
+        name = result.groupName,
+        group = "Kelompok",
         scoreLabel = "Skor Akhir",
         scoreValue = String.format("%.1f", result.finalScore),
-        secondaryInfo = if (hasScores) "Total Err: ${String.format("%.1f", totalError)}" else "Menunggu Penilaian",
+        secondaryInfo = if (hasScores) "Total Error: $totalError" else "Menunggu Penilaian",
         isSubmitted = hasScores
     )
 }

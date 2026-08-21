@@ -12,52 +12,55 @@ class CalculateStatisticsUseCase @Inject constructor() {
         allScores: List<Score>
     ): CompetitionStatistics {
         
+        val groups = participants.map { it.group }.distinct().filter { it.isNotBlank() }
+        val participantsByGroup = participants.groupBy { it.group }
+        
         // 1. Calculate Branch Statistics
         val branchStats = cabangList.map { cabang ->
             val rounds = roundsByCabang[cabang.id] ?: emptyList()
             
-            val participantResults = participants.map { participant ->
-                println("STATS_CALC: Calculating for ${participant.name} in Branch ${cabang.name}...")
+            val groupResults = groups.map { groupName ->
+                val groupParticipants = participantsByGroup[groupName] ?: emptyList()
                 
                 val roundResults = rounds.map { round ->
-                    val judgeScores = allScores.filter { 
-                        it.participantId.trim() == participant.id.trim() && 
-                        it.sessionId.trim() == round.id.trim()
+                    // Get scores for all participants in this group for this round
+                    val groupScores = groupParticipants.map { participant ->
+                        allScores.find {
+                            it.participantId == participant.id && it.sessionId == round.id
+                        }
                     }
-                    
-                    val errors = judgeScores.map { it.totalError }
-                    println("STATS_CALC:   Round=${round.name}, found ${judgeScores.size} scores: $errors")
-                    
-                    val avgError = calculateAverageError(errors)
-                    val score = if (errors.isEmpty()) 0.0 else (64.0 - avgError).coerceAtLeast(0.0)
-                    
-                    println("STATS_CALC:   Formula: 64 - $avgError = $score")
-                    
-                    RoundResult(
+
+                    // A round is considered "complete" for a group only if all participants have been scored
+                    val isComplete = groupScores.all { it != null }
+
+                    val totalError = groupScores.sumOf { it?.totalError ?: 0 }
+                    val score = if (isComplete && groupParticipants.isNotEmpty()) {
+                        (MAX_SCORE_PER_ROUND - totalError).coerceAtLeast(0.0)
+                    } else {
+                        0.0 // Score is 0 if any participant in the group hasn't been judged yet
+                    }
+
+                    GroupRoundResult(
                         roundId = round.id,
                         roundName = round.name,
                         score = score,
-                        judgeErrors = errors
+                        totalError = totalError
                     )
                 }
                 
-                // Assuming 5 rounds per branch for a total of 320 points
                 val branchTotalScore = roundResults.sumOf { it.score }
-                
-                println("STATS_CALC:   Final Branch Score for ${participant.name}: $branchTotalScore")
-                
-                participant to (branchTotalScore to roundResults)
+                groupName to (branchTotalScore to roundResults)
             }
             
             // Assign ranks for this branch
-            val rankedParticipants = assignRanks(participantResults.map { it.first to it.second.first })
+            val rankedGroups = assignRanks(groupResults.map { it.first to it.second.first })
             
-            val results = rankedParticipants.map { (participant, score, rank) ->
-                ParticipantBranchResult(
-                    participant = participant,
+            val results = rankedGroups.map { (groupName, score, rank) ->
+                GroupBranchResult(
+                    groupName = groupName,
                     finalScore = score,
                     rank = rank,
-                    roundResults = participantResults.find { it.first.id == participant.id }?.second?.second ?: emptyList()
+                    roundResults = groupResults.find { it.first == groupName }?.second?.second ?: emptyList()
                 )
             }
             
@@ -69,52 +72,34 @@ class CalculateStatisticsUseCase @Inject constructor() {
         }
         
         // 2. Calculate All-Around Statistics
-        val allAroundResults = participants.map { participant ->
+        val allAroundResults = groups.map { groupName ->
             val branchScores = branchStats.associate { bStats ->
-                val pResult = bStats.results.find { it.participant.id == participant.id }
-                bStats.cabangId to (pResult?.finalScore ?: 0.0)
+                val gResult = bStats.results.find { it.groupName == groupName }
+                bStats.cabangId to (gResult?.finalScore ?: 0.0)
             }
             val totalScore = branchScores.values.sum()
-            participant to (totalScore to branchScores)
+            groupName to (totalScore to branchScores)
         }
         
         val rankedAllAround = assignRanks(allAroundResults.map { it.first to it.second.first })
         
         val allAroundStats = AllAroundStatistics(
-            results = rankedAllAround.map { (participant, score, rank) ->
-                ParticipantAllAroundResult(
-                    participant = participant,
+            results = rankedAllAround.map { (groupName, score, rank) ->
+                GroupAllAroundResult(
+                    groupName = groupName,
                     totalScore = score,
                     rank = rank,
-                    branchScores = allAroundResults.find { it.first.id == participant.id }?.second?.second ?: emptyMap()
+                    branchScores = allAroundResults.find { it.first == groupName }?.second?.second ?: emptyMap()
                 )
             }
         )
         
-        println("STATS_CALC: Final UI scores (All-Around):")
-        allAroundStats.results.forEach { item ->
-            println("STATS_CALC:   ${item.participant.name}: ${item.totalScore}")
-        }
-        
         return CompetitionStatistics(branchStats, allAroundStats)
     }
 
-    private fun calculateAverageError(errors: List<Int>): Double {
-        if (errors.isEmpty()) return 0.0
-        
-        val sorted = errors.sorted()
-        val trimmed = if (sorted.size >= 3) {
-            sorted.subList(1, sorted.size - 1)
-        } else {
-            sorted
-        }
-        
-        return trimmed.average()
-    }
-
-    private fun assignRanks(results: List<Pair<Participant, Double>>): List<Triple<Participant, Double, Int>> {
+    private fun assignRanks(results: List<Pair<String, Double>>): List<Triple<String, Double, Int>> {
         val sortedResults = results.sortedByDescending { it.second }
-        val ranked = mutableListOf<Triple<Participant, Double, Int>>()
+        val ranked = mutableListOf<Triple<String, Double, Int>>()
         
         for (i in sortedResults.indices) {
             if (i > 0 && sortedResults[i].second == sortedResults[i - 1].second) {
