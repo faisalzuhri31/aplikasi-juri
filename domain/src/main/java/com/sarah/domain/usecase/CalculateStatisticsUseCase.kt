@@ -11,9 +11,8 @@ class CalculateStatisticsUseCase @Inject constructor() {
         roundsByCabang: Map<String, List<Round>>,
         allScores: List<Score>
     ): CompetitionStatistics {
-        
-        val groups = participants.map { it.group }.distinct().filter { it.isNotBlank() }
-        val participantsByGroup = participants.groupBy { it.group }
+        val groups = participants.map { it.group.trim() }.distinct().filter { it.isNotBlank() }
+        val participantsByGroup = participants.groupBy { it.group.trim() }
         
         val branchStats = cabangList.map { cabang ->
             val rounds = roundsByCabang[cabang.id] ?: emptyList()
@@ -24,7 +23,8 @@ class CalculateStatisticsUseCase @Inject constructor() {
                 val roundResults = rounds.map { round ->
                     val groupScores = groupParticipants.map { participant ->
                         allScores.find {
-                            it.participantId == participant.id && it.sessionId == round.id
+                            it.participantId.trim() == participant.id.trim() && 
+                            it.sessionId.trim() == round.id.trim()
                         }
                     }
 
