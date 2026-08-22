@@ -77,9 +77,10 @@ fun ScoringScreen(
                 }
 
                 item(key = "notes") {
+                    val movementId = state.currentMovement?.id ?: return@item
                     ScoringNotesSection(
-                        notes = state.notes,
-                        onNotesChange = { event(ScoringEvent.OnNotesChange(it)) },
+                        notes = state.noteInputs[movementId].orEmpty(),
+                        onNotesChange = { event(ScoringEvent.OnNoteChange(movementId, it)) },
                         isEnabled = !state.isSubmitted,
                     )
                 }

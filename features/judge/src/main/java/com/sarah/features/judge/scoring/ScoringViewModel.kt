@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.sarah.domain.model.MovementScore
 import com.sarah.domain.model.Participant
 import com.sarah.domain.model.Score
 import com.sarah.domain.result.AppResult
@@ -102,9 +103,9 @@ class ScoringViewModel @Inject constructor(
                     if (existingScore != null) {
                         _state.update {
                             it.copy(
-                                scoreInputs = existingScore.movements,
+                                scoreInputs = existingScore.movements.mapValues { (_, v) -> v.score },
+                                noteInputs = existingScore.movements.mapValues { (_, v) -> v.note },
                                 scoredMovementIds = existingScore.movements.keys,
-                                notes = existingScore.notes
                             )
                         }
                         updateRemainingMovements()
@@ -191,8 +192,12 @@ class ScoringViewModel @Inject constructor(
             is ScoringEvent.OnConfirmContinue -> {
                 _state.update { it.copy(showConfirmBackDialog = false) }
             }
-            is ScoringEvent.OnNotesChange -> {
-                _state.update { it.copy(notes = event.notes) }
+            is ScoringEvent.OnNoteChange -> {
+                _state.update {
+                    val newNotes = it.noteInputs.toMutableMap()
+                    newNotes[event.movementId] = event.note
+                    it.copy(noteInputs = newNotes)
+                }
             }
         }
     }
@@ -218,13 +223,16 @@ class ScoringViewModel @Inject constructor(
             val newInputs = state.scoreInputs.toMutableMap()
             newInputs[movementId] = value
             val totalError = newInputs.values.sum()
+            val movementsPayload = newInputs.mapValues { (id, score) ->
+                MovementScore(score = score, note = state.noteInputs[id] ?: "")
+            }
 
             val score = Score(
                 judgeId = user.uid,
                 judgeName = user.displayName,
                 judgeNumber = user.judgeNumber,
                 sessionId = roundId,
-                movements = newInputs,
+                movements = movementsPayload,
                 totalError = totalError,
                 finalScore = totalError.toDouble(),
                 isSubmitted = false,
@@ -232,8 +240,8 @@ class ScoringViewModel @Inject constructor(
                 groupId = groupId,
                 participantId = participantId,
                 competitionId = competitionId,
-                notes = state.notes,
             )
+
             when (val result = saveScoreProgress(competitionId, participantId, score)) {
                 is AppResult.Success -> {
                     _state.update {
@@ -286,12 +294,15 @@ class ScoringViewModel @Inject constructor(
 
         viewModelScope.launch {
             val currentUser = getCurrentUser() ?: return@launch
+            val movementsPayload = state.scoreInputs.mapValues { (id, score) ->
+                MovementScore(score = score, note = state.noteInputs[id] ?: "")
+            }
             val score = Score(
                 judgeId = user,
                 judgeName = currentUser.displayName,
                 judgeNumber = currentUser.judgeNumber,
                 sessionId = roundId,
-                movements = state.scoreInputs,
+                movements = movementsPayload,
                 totalError = state.totalError,
                 finalScore = state.totalError.toDouble(),
                 isSubmitted = true,
@@ -299,7 +310,6 @@ class ScoringViewModel @Inject constructor(
                 groupId = groupId,
                 participantId = participantId,
                 competitionId = competitionId,
-                notes = state.notes,
             )
 
             when (val result = submitScore(competitionId, participantId, score)) {

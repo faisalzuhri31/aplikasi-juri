@@ -11,7 +11,7 @@ data class ScoreDto(
     val judgeName: String = "",
     val judgeNumber: Int = 0,
     val sessionId: String = "",
-    val movements: Map<String, Int> = emptyMap(),
+    val movements: Map<String, MovementScoreDto> = emptyMap(),
     val totalError: Int = 0,
     val finalScore: Double = 0.0,
     @get:PropertyName("isSubmitted")
@@ -21,5 +21,9 @@ data class ScoreDto(
     val groupId: String = "",
     val participantId: String = "",
     val competitionId: String = "",
-    val notes: String = "",
+)
+
+data class MovementScoreDto(
+    val score: Int = 0,
+    val note: String = "",
 )

@@ -5,7 +5,7 @@ data class Score(
     val judgeName: String,
     val judgeNumber: Int,
     val sessionId: String,
-    val movements: Map<String, Int>,
+    val movements: Map<String, MovementScore>,
     val totalError: Int,
     val finalScore: Double,
     val isSubmitted: Boolean,
@@ -13,5 +13,9 @@ data class Score(
     val groupId: String,
     val participantId: String,
     val competitionId: String,
-    val notes: String = "",
+)
+
+data class MovementScore(
+    val score: Int = 0,
+    val note: String = "",
 )

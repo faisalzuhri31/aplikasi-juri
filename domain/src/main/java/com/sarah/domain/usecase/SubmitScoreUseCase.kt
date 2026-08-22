@@ -15,7 +15,7 @@ class SubmitScoreUseCase @Inject constructor(
         score: Score,
     ): AppResult<String> {
         val invalidMovement = score.movements.entries.find { (_, value) ->
-            value !in 0..16
+            value.score !in 0..16
         }
         if (invalidMovement != null)
             return AppResult.Error.Validation(

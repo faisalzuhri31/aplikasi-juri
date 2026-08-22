@@ -10,6 +10,7 @@ data class ScoringUiState(
     val session: Session? = null,
     val currentUserUid: String = "",
     val scoreInputs: Map<String, Int> = emptyMap(),
+    val noteInputs: Map<String, String> = emptyMap(),
     val isLoading: Boolean = false,
     val isInputLoading: Boolean = false,
     val isSubmitted: Boolean = false,
@@ -19,7 +20,6 @@ data class ScoringUiState(
     val scoredMovementIds: Set<String> = emptySet(),
     val remainingMovements: List<Movement> = emptyList(),
     val currentMovementIndex: Int = 0,
-    val notes: String = "",
 ) {
     val currentMovement: Movement?
         get() = movements.getOrNull(currentMovementIndex)
