@@ -54,6 +54,7 @@ import com.sarah.features.admin.profile.ProfileNavigation
 import com.sarah.features.admin.profile.profileScreen
 import com.sarah.features.admin.round.roundListScreen
 import com.sarah.features.admin.statistics.StatisticsNavigation
+import com.sarah.features.admin.statistics.detailPenilaianScreen
 import com.sarah.features.admin.statistics.statisticsScreen
 import com.sarah.uikit.ui.component.JuriConfirmationDialog
 import com.sarah.uikit.ui.screen.Screen
@@ -194,6 +195,7 @@ internal fun AdminHost(
         ) {
             adminDashboardScreen(navController = navController)
             statisticsScreen(navController = navController)
+            detailPenilaianScreen(navController = navController)
             attendanceScreen()
             judgeListScreen(navController = navController)
             judgeFormScreen(navController = navController)

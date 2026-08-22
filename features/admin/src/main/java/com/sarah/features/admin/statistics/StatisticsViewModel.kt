@@ -37,6 +37,7 @@ class StatisticsViewModel @Inject constructor(
     init {
         observeActiveCompetition()
             .filterNotNull()
+            .onEach { comp -> _state.update { it.copy(competitionId = comp.id) } }
             .flatMapLatest { competition -> observeCompetitionStatistics(competition.id) }
             .distinctUntilChanged()
             .onEach { stats ->
@@ -54,7 +55,19 @@ class StatisticsViewModel @Inject constructor(
             is StatisticsEvent.OnGroupFilterSelect -> onGroupFilterSelect(event.group)
             StatisticsEvent.OnNavigateBack -> onNavigateBack()
             is StatisticsEvent.OnCabangFilterSelect -> onCabangFilterSelect(event.cabangId)
+            is StatisticsEvent.OnGroupClick -> onGroupClick(event.groupName)
         }
+    }
+
+    private fun onGroupClick(groupName: String) {
+        val competitionId = _state.value.competitionId ?: return
+        _effect.trySend(
+            StatisticsEffect.NavigateToDetailPenilaian(
+                groupId = groupName,
+                competitionId = competitionId,
+                cabangId = _state.value.selectedCabangId
+            )
+        )
     }
 
     fun onGroupFilterSelect(group: String?) {

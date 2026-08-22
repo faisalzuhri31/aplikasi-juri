@@ -9,6 +9,7 @@ data class StatisticsUiState(
     val isError: Boolean = false,
     val errorMessage: String? = null,
     val selectedCabangId: String? = null, // null means All-Around
+    val competitionId: String? = null,
 ) {
     val groups: List<String>
         get() = stats?.allAroundStats?.results

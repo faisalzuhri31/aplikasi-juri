@@ -1,6 +1,7 @@
 package com.sarah.features.admin.statistics.screen
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -139,7 +140,7 @@ fun StatisticsScreen(
                             item { EmptyState() }
                         } else {
                             itemsIndexed(allAroundResults) { _, result ->
-                                AllAroundRankCard(result = result)
+                                AllAroundRankCard(result = result, onClick = { event(StatisticsEvent.OnGroupClick(result.groupName)) })
                             }
                         }
                     } else {
@@ -152,7 +153,7 @@ fun StatisticsScreen(
                             item { EmptyState() }
                         } else {
                             itemsIndexed(branchResults) { _, result ->
-                                BranchRankCard(result = result)
+                                BranchRankCard(result = result, onClick = { event(StatisticsEvent.OnGroupClick(result.groupName)) })
                             }
                         }
                     }
@@ -240,7 +241,7 @@ private fun GroupBarChart(state: StatisticsUiState) {
 }
 
 @Composable
-private fun AllAroundRankCard(result: GroupAllAroundResult) {
+private fun AllAroundRankCard(result: GroupAllAroundResult, onClick: () -> Unit) {
     RankCard(
         rank = result.rank,
         name = result.groupName,
@@ -248,12 +249,13 @@ private fun AllAroundRankCard(result: GroupAllAroundResult) {
         scoreLabel = "Total Skor",
         scoreValue = String.format("%.1f", result.totalScore),
         secondaryInfo = null,
-        isSubmitted = result.totalScore > 0
+        isSubmitted = result.totalScore > 0,
+        onClick = onClick
     )
 }
 
 @Composable
-private fun BranchRankCard(result: GroupBranchResult) {
+private fun BranchRankCard(result: GroupBranchResult, onClick: () -> Unit) {
     val hasScores = result.roundResults.any { it.totalError > 0 || it.score > 0 }
     val totalError = result.roundResults.sumOf { it.totalError }
     
@@ -264,7 +266,8 @@ private fun BranchRankCard(result: GroupBranchResult) {
         scoreLabel = "Skor Akhir",
         scoreValue = String.format("%.1f", result.finalScore),
         secondaryInfo = if (hasScores) "Total Error: $totalError" else "Menunggu Penilaian",
-        isSubmitted = hasScores
+        isSubmitted = hasScores,
+        onClick = onClick
     )
 }
 
@@ -276,7 +279,8 @@ private fun RankCard(
     scoreLabel: String,
     scoreValue: String,
     secondaryInfo: String? = null,
-    isSubmitted: Boolean = true
+    isSubmitted: Boolean = true,
+    onClick: () -> Unit
 ) {
     val rankColor = when (rank) {
         1 -> Color(0xFFD4A017)
@@ -291,7 +295,9 @@ private fun RankCard(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
