@@ -36,6 +36,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.sarah.features.admin.statistics.StatisticsNavigation
+import com.sarah.features.admin.statistics.detailPenilaianScreen
 import com.sarah.features.admin.statistics.statisticsScreen
 import com.sarah.features.coordinator.screen.profile.CoordinatorProfileNavigation
 import com.sarah.features.coordinator.screen.profile.coordinatorProfileScreen
@@ -151,6 +152,7 @@ internal fun CoordinatorHost(
             startDestination = StatisticsNavigation,
         ) {
             statisticsScreen(navController = navController)
+            detailPenilaianScreen(navController = navController)
             coordinatorProfileScreen()
         }
     }
